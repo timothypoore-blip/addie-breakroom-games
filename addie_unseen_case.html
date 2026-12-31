@@ -139,6 +139,46 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif;}
   opacity:0;transition:opacity .4s;pointer-events:none;
 }
 #warn.show{opacity:1;}
+#readyBtn{position:fixed;z-index:60;top:86px;left:50%;transform:translateX(-50%);display:none;background:#8BC53F;color:#0a1424;border:none;border-radius:100px;padding:0 22px;min-height:44px;font:700 .9rem Georgia,serif;cursor:pointer;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35);}
+#readyBtn.show{display:block;}
+body.choosing #hint{visibility:hidden;}
+#backBtn{background:none;border:none;color:#e8dfd0;text-decoration:underline;font:.85rem Georgia,serif;min-height:36px;cursor:pointer;pointer-events:all;}
+#introScreen{overflow-y:auto;justify-content:safe center;padding:16px;}
+@media (max-width:640px){
+  #topBar{padding:9px 12px;}
+  .tb-name{white-space:nowrap;}
+  .tb-cond{margin-left:10px;min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tb-dots{margin-left:10px;flex:none;}
+  #hint{width:max-content;max-width:calc(100vw - 24px);text-align:center;border-radius:14px;color:#e8dfd0;font-size:.8rem;}
+  #bottomBar{padding:8px 6px;gap:4px;}
+  .tool-divider{display:none;}
+  .tool-btn{flex:1 1 0;min-width:0;padding:8px 0;}
+  .tool-label{font-size:.6rem;letter-spacing:0;color:#c8b898;}
+  #dataCard,#obsCard{width:auto;left:8px;right:8px;border-radius:14px;padding:12px 40px 12px 16px;}
+  #dataCard{top:auto;bottom:72px;transform:translateX(110%);}
+  #obsCard{top:auto;bottom:72px;transform:translateX(-110%);}
+  body.choosing #dataCard,body.choosing #obsCard{top:42px;bottom:auto;}
+  #dataCard.show,#obsCard.show{transform:translateX(0);}
+  .dc-title,.oc-title,.dc-type,.oc-label{margin-bottom:4px;}
+  .dc-body,.oc-body{font-size:.82rem;line-height:1.5;color:#d8ccba;}
+  .dc-close,.oc-close{top:0;right:0;width:44px;height:44px;font-size:1.4rem;color:#e8dfd0;}
+  #destPanel{padding:14px 10px;}
+  #destPanel{gap:8px;}
+  #readyBtn{top:96px;}
+  .dp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;}
+  .dp-btn{min-height:44px;padding:6px 8px;color:#e8dfd0;justify-content:center;}
+  .i-card{padding:16px 18px;}
+  .mo-sub{padding:0 20px;}
+}
+@media (max-height:480px){
+  .i-eye{margin-bottom:6px;}.i-hr{margin:8px auto;}.i-card{padding:10px 24px;margin-bottom:10px;}.i-hint{margin-bottom:12px;line-height:1.5;}
+  #bottomBar{padding:5px 10px;}.tool-btn{padding:4px 8px;}
+  #dataCard,#obsCard{padding:12px 16px;}.dc-body,.oc-body{line-height:1.5;}
+  #destPanel{padding:8px;gap:4px;}
+}
+@media (max-height:480px) and (min-width:641px){
+  #readyBtn{top:72px;min-height:36px;}
+}
 </style>
 </head>
 <body>
@@ -209,6 +249,8 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif;}
   </div>
 </div>
 
+<button id="readyBtn">Ready to decide</button>
+
 <div id="destPanel">
   <div class="dp-prompt">Where does Margaret go from here?</div>
   <div class="dp-grid">
@@ -219,6 +261,7 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif;}
     <button class="dp-btn" data-dest="ltc">🏘 Long-Term Care</button>
     <button class="dp-btn" data-dest="hospice">☁️ Hospice</button>
   </div>
+  <button id="backBtn">← Keep looking</button>
 </div>
 
 <div id="msgOverlay">
@@ -297,7 +340,7 @@ const CASES = [
     correctDest:'homehealth', winColor:'#FFF3E0', winTextColor:'#3d2800',
     patientName:'Robert, 68',
     condition:'Total hip arthroplasty, POD 2',
-    introDetail:'Elective right THA &middot; Post-op day 2<br/>Ambulating with walker &middot; Medicare primary<br/>Lives with wife &middot; Ranch-style home',
+    introDetail:'Elective right THA &middot; Post-op day 2<br/>Ambulating with walker &middot; Medicare primary<br/>Lives with wife &middot; Two-story home',
     destQuestion:'Where does Robert go from here?',
     winMsg:{
       title:'Robert goes home with home health.',
@@ -336,7 +379,7 @@ const CASES = [
         hasObs:false, obsResolved:false, identified:false },
       { id:'window', orb:'social', uvX:.49, uvY:.35, r:.11, minCov:.22,
         title:'Social Situation',
-        body:'Ranch-style home with no exterior steps. DME ordered: walker, raised toilet seat, tub transfer bench. Equipment delivery confirmed for the morning of discharge.',
+        body:'Two-story home with no exterior steps and a full bathroom on the first floor. DME ordered: walker, raised toilet seat, tub transfer bench. Equipment delivery confirmed for the morning of discharge.',
         hasObs:false, obsResolved:false, identified:false }
     ]
   },
@@ -346,7 +389,7 @@ const CASES = [
     correctDest:'snf', winColor:'#E0F4F1', winTextColor:'#0d2e2a',
     patientName:'Dorothy, 82',
     condition:'Ischemic stroke, day 4',
-    introDetail:'Left MCA ischemic stroke &middot; Day 4<br/>Moderate left hemiparesis &middot; Dysphagia<br/>Medicare primary &middot; Lives alone',
+    introDetail:'Left MCA ischemic stroke &middot; Day 4<br/>Moderate right hemiparesis &middot; Dysphagia<br/>Medicare primary &middot; Lives alone',
     destQuestion:'Where does Dorothy go from here?',
     winMsg:{
       title:'Dorothy transfers to skilled nursing.',
@@ -359,7 +402,7 @@ const CASES = [
     objects:[
       { id:'dorothy', orb:'clinical', uvX:.50, uvY:.43, r:.09, minCov:.28,
         title:'Dorothy — the Patient',
-        body:'Left MCA ischemic stroke, day 4. Left-sided hemiparesis, moderate. Dysphagia — pureed diet and thickened liquids per SLP. Neurologically stable. No further acute intervention indicated.',
+        body:'Left MCA ischemic stroke, day 4. Right-sided hemiparesis, moderate. Dysphagia — pureed diet and thickened liquids per SLP. Neurologically stable. No further acute intervention indicated.',
         hasObs:false, obsResolved:false, identified:false },
       { id:'niece', orb:'caregiver', uvX:.26, uvY:.55, r:.10, minCov:.28,
         title:'Carol — Dorothy\'s Niece',
@@ -420,7 +463,7 @@ const CASES = [
         hasObs:true, obsResolved:false, identified:false,
         obsOrb:'functional',
         obsTitle:'IRF Criteria Not Formally Documented',
-        obsBody:'PT/OT joint assessment complete. IRF criteria met: medical complexity, interdisciplinary care need, 60-minute rule satisfied. Documentation uploaded. Insurance pre-auth submitted.' },
+        obsBody:'PT/OT joint assessment complete. IRF criteria met: needs several therapies, close physician oversight, and can be expected to manage about 3 hours a day. Documentation uploaded. Insurance pre-auth submitted.' },
       { id:'chart', orb:'financial', uvX:.86, uvY:.46, r:.07, minCov:.20,
         title:'Insurance & Benefits',
         body:'Medicare Advantage plan — IRF benefit confirmed. Pre-authorization in progress. Case manager has initiated IRF referral to Regional Rehabilitation Center.',
@@ -535,6 +578,186 @@ const CASES = [
         body:'Lives with her daughter in a single-story home. No other close family nearby. Daughter present daily. Community resources available for support.',
         hasObs:false, obsResolved:false, identified:false }
     ]
+  },
+
+  // ─── NEW: SKILLED NURSING (hip fracture, low tolerance) ───────────
+  {
+    correctDest:'snf', winColor:'#E0F4F1', winTextColor:'#0d2e2a',
+    patientName:'Helen, 84',
+    condition:'Hip fracture repair, post-op day 4',
+    introDetail:'Right hip fracture, repaired &middot; Post-op day 4<br/>Tires quickly &middot; Medicare primary<br/>Lives with her older sister',
+    destQuestion:'Where does Helen go from here?',
+    winMsg:{ title:'Helen transfers to skilled nursing.',
+      body:'Therapy every day, at a pace she can keep.<br/>Her sister visits each afternoon.<br/>You saw what she could do, not what everyone hoped for.' },
+    loseMsg:{ title:'Day 19.',
+      body:'Helen is still in the hospital.<br/>One referral went out. Nobody planned for a no.<br/><em style="color:rgba(100,80,65,.5)">She is weaker than the day she arrived.</em>' },
+    objects:[
+      { id:'helen', orb:'clinical', uvX:.50, uvY:.43, r:.09, minCov:.28,
+        title:'Helen — the Patient',
+        body:'Right hip fracture, repaired. Post-op day 4. Medically stable. Needs the incision checked and pain controlled every day so she can take part in therapy.',
+        hasObs:false, obsResolved:false, identified:false },
+      { id:'sister', orb:'caregiver', uvX:.26, uvY:.55, r:.10, minCov:.28,
+        title:'June — Helen\'s Sister',
+        body:'"I will take care of her. I always have." June is 86. She cannot lift, and Helen needs hands-on help to stand.',
+        hasObs:true, obsResolved:false, identified:false,
+        obsOrb:'social',
+        obsTitle:'June Cannot Do This Alone',
+        obsBody:'You sit down with both sisters. A short stay near home lets June visit every day. She agrees, and so does Helen. Referrals go to three facilities close to their house.' },
+      { id:'monitor', orb:'functional', uvX:.70, uvY:.54, r:.08, minCov:.25,
+        title:'Functional Assessment',
+        body:'Before the fall: walked with a cane and dressed without help. Now: needs one person to stand, and walks 20 feet with a walker. Worn out after 45 minutes of therapy.',
+        hasObs:true, obsResolved:false, identified:false,
+        obsOrb:'functional',
+        obsTitle:'Rehab Referral Sent Without Tolerance',
+        obsBody:'The team hoped for acute rehab, which generally expects about three hours of therapy a day. Her tolerance has not changed since surgery. PT and OT document it and recommend daily skilled therapy at a slower pace.' },
+      { id:'chart', orb:'financial', uvX:.86, uvY:.46, r:.07, minCov:.20,
+        title:'Insurance & Benefits',
+        body:'Traditional Medicare, Part A active. Admitted as an inpatient for all four days, so the three-day hospital stay requirement is met. No plan approval needed.',
+        hasObs:false, obsResolved:false, identified:false },
+      { id:'whiteboard', orb:'cognitive', uvX:.14, uvY:.43, r:.08, minCov:.20,
+        title:'Cognitive & Capacity',
+        body:'Alert and oriented. A little confused the first night after surgery, clear since then. Makes her own decisions. Said: "I will go anywhere for a few weeks if June can visit."',
+        hasObs:false, obsResolved:false, identified:false },
+      { id:'window', orb:'social', uvX:.49, uvY:.35, r:.11, minCov:.22,
+        title:'Social Situation',
+        body:'Two-story house shared with June. The only bedrooms and the only bathroom are up 12 stairs. She cannot climb them yet.',
+        hasObs:false, obsResolved:false, identified:false }
+    ]
+  },
+
+  // ─── NEW: HOME + HOME HEALTH (heart failure readmission) ──────────
+  {
+    correctDest:'homehealth', noLeg:true, winColor:'#FFF3E0', winTextColor:'#3d2800',
+    patientName:'Walter, 76',
+    condition:'Heart failure, second stay this month',
+    introDetail:'Heart failure &middot; Second stay this month<br/>Breathing better &middot; "Ready to go"<br/>Medicare primary &middot; Lives with daughter',
+    destQuestion:'Where does Walter go from here?',
+    winMsg:{ title:'Walter goes home with home health.',
+      body:'A nurse visits the next morning. The bottles are sorted. The scale is by the bed.<br/>You did not just treat his heart. You found out why he came back.' },
+    loseMsg:{ title:'Third stay.',
+      body:'Walter went home with the same bottles and the same questions.<br/>Nobody asked why he stopped.<br/><em style="color:rgba(100,80,65,.5)">He is back in the same bed.</em>' },
+    objects:[
+      { id:'walter', orb:'clinical', uvX:.50, uvY:.43, r:.09, minCov:.28,
+        title:'Walter — the Patient',
+        body:'Heart failure, day 3. Extra fluid is off. Switched from IV to pills yesterday and holding steady. The chart says "did not follow treatment plan." It does not say why.',
+        hasObs:true, obsResolved:false, identified:false,
+        obsOrb:'cognitive',
+        obsTitle:'Nobody Asked Why He Stopped',
+        obsBody:'You ask. Two bottles looked alike, and the water pill kept him up at night. The pharmacist moves it to the morning and relabels the bottles. Walter explains the new plan back in his own words.' },
+      { id:'daughter', orb:'caregiver', uvX:.26, uvY:.55, r:.10, minCov:.28,
+        title:'Denise — Walter\'s Daughter',
+        body:'Lives with him and works days. Can fill a pill box, cook low-salt meals and drive him to visits. Nobody had told her which warning signs to watch for.',
+        hasObs:false, obsResolved:false, identified:false },
+      { id:'monitor', orb:'functional', uvX:.70, uvY:.54, r:.08, minCov:.25,
+        title:'Functional Assessment',
+        body:'Walks safely with a walker, but gets short of breath and has to stop and rest. Leaving the house takes real effort. Dresses and bathes with a little help. No recent falls.',
+        hasObs:false, obsResolved:false, identified:false },
+      { id:'chart', orb:'financial', uvX:.86, uvY:.46, r:.07, minCov:.20,
+        title:'Insurance & Benefits',
+        body:'Traditional Medicare. Needs skilled nursing visits, and leaving home is hard for him, so home health is a fit. But he has not filled the new heart medicine. It costs too much.',
+        hasObs:true, obsResolved:false, identified:false,
+        obsOrb:'financial',
+        obsTitle:'He Cannot Afford the New Medicine',
+        obsBody:'Walter had not told anyone. You help him apply for help with drug costs, and the doctor picks a lower-cost option for now. He leaves with the first month in hand.' },
+      { id:'whiteboard', orb:'cognitive', uvX:.14, uvY:.43, r:.08, minCov:.20,
+        title:'Cognitive & Capacity',
+        body:'Alert and oriented. Makes his own decisions. Thought swollen ankles were just part of getting old. Said: "I want to be home. I am scared of ending up back here."',
+        hasObs:false, obsResolved:false, identified:false },
+      { id:'window', orb:'social', uvX:.49, uvY:.35, r:.11, minCov:.22,
+        title:'Social Situation',
+        body:'Single-story house with one front step. No scale at home until today. Follow-up visit booked for next week, and Denise has the day off to drive him.',
+        hasObs:false, obsResolved:false, identified:false }
+    ]
+  },
+
+  // ─── NEW: HOSPICE (COPD, wishes never asked) ──────────────────────
+  {
+    correctDest:'hospice', oxygen:true, winColor:'#FFFFF0', winTextColor:'#1a3020',
+    patientName:'Irene, 69',
+    condition:'End-stage COPD, fourth stay in three months',
+    introDetail:'End-stage COPD &middot; Fourth stay in three months<br/>On oxygen all day &middot; "Needs placement"<br/>Medicare primary &middot; Lives with her sister',
+    destQuestion:'Where does Irene go from here?',
+    winMsg:{ title:'Irene goes home on hospice.',
+      body:'The hospital bed faces the garden. The dog has not left her side.<br/>When the breathing gets hard, someone answers the phone.<br/>You asked the question nobody had asked.' },
+    loseMsg:{ title:'Fifth stay.',
+      body:'Irene was placed somewhere she did not choose.<br/>Her breathing got worse at night, and they called an ambulance.<br/><em style="color:rgba(100,80,65,.5)">Nobody had asked her what she wanted.</em>' },
+    objects:[
+      { id:'irene', orb:'clinical', uvX:.50, uvY:.43, r:.09, minCov:.28,
+        title:'Irene — the Patient',
+        body:'Her lungs are failing even with full treatment. If the illness runs its normal course, her doctors expect six months or less. Nobody has told her that plainly.',
+        hasObs:true, obsResolved:false, identified:false,
+        obsOrb:'clinical',
+        obsTitle:'The Conversation Has Not Happened',
+        obsBody:'Her doctor and the palliative care team sit down with Irene and her sister. She hears the truth and asks good questions. She chooses hospice, and two doctors certify that she qualifies.' },
+      { id:'sister', orb:'caregiver', uvX:.26, uvY:.55, r:.10, minCov:.28,
+        title:'Ruth — Irene\'s Sister',
+        body:'Home with Irene all day. "I can do the days. It is the nights. She cannot breathe, and I do not know what to do, so I call 911."',
+        hasObs:true, obsResolved:false, identified:false,
+        obsOrb:'caregiver',
+        obsTitle:'Ruth Is Afraid of the Nights',
+        obsBody:'The hospice nurse shows Ruth how to give the medicine that eases breathing, and leaves a number she can call at 2 a.m. The equipment arrives before Irene does.' },
+      { id:'monitor', orb:'functional', uvX:.70, uvY:.54, r:.08, minCov:.25,
+        title:'Functional Assessment',
+        body:'Gets to a chair with help, then needs ten minutes to catch her breath. Cannot bathe or dress alone. PT and OT agree that more therapy will not change the course.',
+        hasObs:false, obsResolved:false, identified:false },
+      { id:'chart', orb:'financial', uvX:.86, uvY:.46, r:.07, minCov:.20,
+        title:'Insurance & Benefits',
+        body:'Traditional Medicare. The hospice benefit is available and has never been chosen. It can come to her at home. Nothing here stands in the way.',
+        hasObs:false, obsResolved:false, identified:false },
+      { id:'whiteboard', orb:'cognitive', uvX:.14, uvY:.43, r:.08, minCov:.20,
+        title:'Cognitive & Capacity',
+        body:'Alert, calm and certain. Makes her own decisions. When asked what she wants, she said: "I am tired of ambulances. I want to be home with my dog."',
+        hasObs:false, obsResolved:false, identified:false },
+      { id:'window', orb:'social', uvX:.49, uvY:.35, r:.11, minCov:.22,
+        title:'Social Situation',
+        body:'Small single-story house shared with Ruth, with room for a hospital bed by the window. Oxygen is already set up. Her son flies in on Friday and she wants to be home by then.',
+        hasObs:false, obsResolved:false, identified:false }
+    ]
+  },
+
+  // ─── NEW: ACUTE REHAB (stroke, plan denial) ───────────────────────
+  {
+    correctDest:'rehab', noKnees:true, winColor:'#E8F5E9', winTextColor:'#0d2a10',
+    patientName:'Frank, 71',
+    condition:'Ischemic stroke, day 5',
+    introDetail:'Right-sided ischemic stroke &middot; Day 5<br/>Left side weak &middot; "Rehab denied"<br/>Medicare Advantage &middot; Lives alone',
+    destQuestion:'Where does Frank go from here?',
+    winMsg:{ title:'Frank transfers to acute rehab.',
+      body:'The plan said no. You read the letter, and you did not stop there.<br/>Weeks later he walks to his own front door with a cane.<br/>His son is holding it open.' },
+    loseMsg:{ title:'Day 24.',
+      body:'Frank is still in the hospital.<br/>The denial was never challenged.<br/><em style="color:rgba(100,80,65,.5)">The appeal window is still open. Nobody has looked.</em>' },
+    objects:[
+      { id:'frank', orb:'clinical', uvX:.50, uvY:.43, r:.09, minCov:.28,
+        title:'Frank — the Patient',
+        body:'Right-sided ischemic stroke, day 5. Left arm and leg weak. Stable enough to leave. Blood pressure medicine was just changed, so a doctor needs to watch him closely.',
+        hasObs:false, obsResolved:false, identified:false },
+      { id:'son', orb:'caregiver', uvX:.26, uvY:.55, r:.10, minCov:.28,
+        title:'Daniel — Frank\'s Son',
+        body:'Flew in from three states away and is due home Sunday. "Tell me what he needs and I will work it out." Right now, nobody would be home with Frank after rehab.',
+        hasObs:true, obsResolved:false, identified:false,
+        obsOrb:'caregiver',
+        obsTitle:'Nobody at Home After Rehab',
+        obsBody:'Daniel arranges family leave and will stay with Frank for the first eight weeks. A neighbor covers mornings after that. Rehab now has a safe home to send him to.' },
+      { id:'monitor', orb:'functional', uvX:.70, uvY:.54, r:.08, minCov:.25,
+        title:'Functional Assessment',
+        body:'Before: lived alone, drove, walked his dog. Now: stands with one person helping. PT, OT and speech all recommend intensive rehab and expect him to manage three hours a day.',
+        hasObs:false, obsResolved:false, identified:false },
+      { id:'chart', orb:'financial', uvX:.86, uvY:.46, r:.07, minCov:.20,
+        title:'Insurance & Benefits',
+        body:'Medicare Advantage. The plan denied inpatient rehab. The letter says "a lower level of care is enough" and little else. Nobody has called the plan or appealed.',
+        hasObs:true, obsResolved:false, identified:false,
+        obsOrb:'clinical',
+        obsTitle:'The Denial Was Never Challenged',
+        obsBody:'Medicare Advantage plans must follow Medicare\'s own coverage rules for inpatient rehab. His doctor asks for a fast appeal and sends the therapy notes. You line up skilled nursing as a backup. The plan reverses its decision.' },
+      { id:'whiteboard', orb:'cognitive', uvX:.14, uvY:.43, r:.08, minCov:.20,
+        title:'Cognitive & Capacity',
+        body:'Alert and oriented. Speech is slow, but he understands and can explain his choice. Said: "I want to live on my own again. I will do the work."',
+        hasObs:false, obsResolved:false, identified:false },
+      { id:'window', orb:'social', uvX:.49, uvY:.35, r:.11, minCov:.22,
+        title:'Social Situation',
+        body:'One-story house with two front steps and a rail. His bedroom and bathroom are on the same floor. The house works. He just cannot be alone in it yet.',
+        hasObs:false, obsResolved:false, identified:false }
+    ]
   }
 
 ]; // end CASES
@@ -581,6 +804,13 @@ scene.fog = new THREE.Fog(0x080503, 16, 28);
 const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 100);
 camera.position.set(0, 0.4, 5.5);
 camera.lookAt(0, 0, 0);
+// Upright phones: widen the view so the whole back wall and all six clues fit
+function fitCamera(){
+  camera.aspect=innerWidth/innerHeight;
+  camera.fov=Math.max(60, 2*Math.atan(0.49/camera.aspect)*180/Math.PI);
+  camera.updateProjectionMatrix();
+}
+fitCamera();
 
 const renderer = new THREE.WebGLRenderer({canvas:document.getElementById('gameCanvas'), antialias:true});
 renderer.setSize(innerWidth, innerHeight);
@@ -743,7 +973,7 @@ function drawHiddenScene(cas) {
   x.beginPath(); x.moveTo(440,685); x.bezierCurveTo(445,665,475,658,490,670);
   x.bezierCurveTo(505,658,535,655,545,670); x.stroke();
   // James (rehab): bilateral knee bulges under blanket
-  if(CID==='rehab'){
+  if(CID==='rehab' && !cas.noKnees){
     x.globalAlpha=0.30; x.lineWidth=2.5;
     x.beginPath(); x.moveTo(370,640); x.bezierCurveTo(382,618,415,614,428,626);
     x.bezierCurveTo(441,614,462,610,472,623); x.stroke();
@@ -751,7 +981,7 @@ function drawHiddenScene(cas) {
     x.bezierCurveTo(630,618,652,614,660,627); x.stroke();
   }
   // Robert (homehealth): right leg elevated on pillow under blanket
-  if(CID==='homehealth'){
+  if(CID==='homehealth' && !cas.noLeg){
     x.globalAlpha=0.26; x.lineWidth=2;
     x.beginPath(); x.moveTo(558,568); x.bezierCurveTo(578,546,618,543,638,557);
     x.bezierCurveTo(654,544,680,540,694,553); x.stroke();
@@ -853,6 +1083,15 @@ function drawHiddenScene(cas) {
     ].forEach(([ax,ay,bx,by])=>{ x.beginPath(); x.moveTo(ax,ay); x.quadraticCurveTo((ax+bx)/2-4,(ay+by)/2-6,bx,by); x.stroke(); });
   }
   x.restore();
+
+  // Oxygen tubing (Irene)
+  if(cas && cas.oxygen){
+    x.save(); x.strokeStyle=INK; x.lineCap='round'; x.globalAlpha=0.6; x.lineWidth=2;
+    x.beginPath(); x.moveTo(472,headY+4); x.quadraticCurveTo(490,headY+20,512,headY+19); x.quadraticCurveTo(534,headY+20,552,headY+4); x.stroke();
+    x.beginPath(); x.moveTo(508,headY+19); x.lineTo(508,headY+14); x.moveTo(516,headY+19); x.lineTo(516,headY+14); x.stroke();
+    x.beginPath(); x.moveTo(552,headY+4); x.bezierCurveTo(580,headY+40,560,headY+90,600,headY+120); x.stroke();
+    x.restore();
+  }
 
   // Shoulders
   const shW=(CID==='homehealth'||CID==='rehab')?2.8:2.2;
@@ -1775,18 +2014,39 @@ function tryIdentify(uvX, uvY, orbType) {
   }
 
   if(G.identified>=4 && !G.destsUnlocked) checkUnlockDests();
+  else if(G.destsUnlocked) updateReady();
   switchTool('paint');
   return true;
 }
+
+// Players choose when to decide, and can go back for the clues they missed
+function updateReady(){
+  const left=OBJECTS.length-G.identified;
+  const b=document.getElementById('readyBtn');
+  b.textContent='Ready to decide'+(left?' ('+left+' clue'+(left>1?'s':'')+' not found)':'');
+  b.classList.add('show');
+  document.getElementById('backBtn').style.display=left?'':'none';
+}
+function openDecision(open){
+  if(G.done) return;
+  closeCards();
+  document.getElementById('readyBtn').classList.toggle('show',!open);
+  document.getElementById('bottomBar').classList.toggle('gone',open);
+  document.getElementById('destPanel').classList.toggle('show',open);
+  document.body.classList.toggle('choosing',open);
+  setHint(open?currentCase.destQuestion:'Painting — click to reveal');
+  if(!open) switchTool('paint');
+}
+document.getElementById('readyBtn').addEventListener('click',()=>openDecision(true));
+document.getElementById('backBtn').addEventListener('click',()=>openDecision(false));
 
 function checkUnlockDests(){
   const obsNeeded = OBJECTS.filter(o=>o.hasObs && !o.obsResolved).length;
   if(G.identified>=4 && obsNeeded===0 && !G.destsUnlocked){
     G.destsUnlocked=true;
     setTimeout(()=>{
-      document.getElementById('bottomBar').classList.add('gone');
-      document.getElementById('destPanel').classList.add('show');
-      setHint('You have enough information. ' + currentCase.destQuestion);
+      updateReady();
+      setHint('Decide now, or keep looking');
     }, 800);
   } else if(G.identified>=4 && !G.destsUnlocked){
     setHint(`Resolve ${obsNeeded} obstacle${obsNeeded>1?'s':''} before choosing destination`);
@@ -2015,13 +2275,20 @@ function showDataCard(orb, title, body){
   document.getElementById('dcType').style.color=`rgb(${r},${g},${b})`;
   document.getElementById('dcTitle').textContent=title;
   document.getElementById('dcBody').textContent=body;
+  if(isPhone()) document.getElementById('obsCard').classList.remove('show');
   document.getElementById('dataCard').classList.add('show');
 }
 function showObsCard(title, body){
   document.getElementById('ocTitle').textContent=title;
   document.getElementById('ocBody').textContent=body;
+  if(isPhone()) document.getElementById('dataCard').classList.remove('show');
   document.getElementById('obsCard').classList.add('show');
 }
+// Phones: one card at a time, and the next tap on the room or a tool closes it
+function isPhone(){ return matchMedia('(max-width:640px),(max-height:480px)').matches; }
+function closeCards(){ if(isPhone()) ['dataCard','obsCard'].forEach(id=>document.getElementById(id).classList.remove('show')); }
+document.getElementById('bottomBar').addEventListener('click',closeCards);
+document.getElementById('gameCanvas').addEventListener('click',closeCards);
 let warnT=null;
 function showWarn(msg){
   const el=document.getElementById('warn'); el.textContent=msg; el.classList.add('show');
@@ -2107,7 +2374,7 @@ function animate(){
 animate();
 
 window.addEventListener('resize',()=>{
-  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  fitCamera();
   renderer.setSize(innerWidth,innerHeight);
 });
 </script>

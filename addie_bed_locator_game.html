@@ -1,774 +1,152 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
-<title>Medicaid Pending Bed Locator — Addie Break Room</title>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
-<style>
-  :root{
-    --navy:#081829;
-    --blue:#185793;
-    --green:#8BC53F;
-    --green-dark:#6fa030;
-    --green-light:#a8d85a;
-    --white:#ffffff;
-    --gray-50:#f8fafc;
-    --gray-100:#f1f5f9;
-    --gray-200:#e2e8f0;
-    --gray-400:#94a3b8;
-    --gray-600:#475569;
-  }
-  *{box-sizing:border-box;margin:0;padding:0;}
-  body{
-    font-family:'Poppins',sans-serif;
-    background:#fff;
-    min-height:100vh;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    padding:20px;
-    overflow-x:hidden;
-    position:relative;
-  }
-
-  /* ── FLOW FIELD BACKGROUND ── */
-  #bgCanvas{
-    position:fixed;
-    inset:0;
-    width:100%;
-    height:100%;
-    z-index:0;
-    pointer-events:none;
-  }
-
-  /* ── GAME WRAPPER ── */
-  .game-wrap{
-    position:relative;
-    z-index:1;
-    width:100%;
-    max-width:520px;
-  }
-
-  /* ── HEADER ── */
-  .game-header{
-    text-align:center;
-    margin-bottom:20px;
-  }
-  .game-logo{
-    display:inline-flex;
-    align-items:center;
-    gap:10px;
-    background:rgba(255,255,255,0.9);
-    border:1px solid var(--gray-200);
-    border-radius:100px;
-    padding:6px 18px 6px 10px;
-    margin-bottom:12px;
-    box-shadow:0 2px 12px rgba(8,24,41,0.08);
-  }
-  .game-logo-mark{
-    width:30px;height:30px;
-    background:linear-gradient(135deg,var(--blue),var(--green));
-    border-radius:8px;
-    display:flex;align-items:center;justify-content:center;
-    color:#fff;font-weight:800;font-size:14px;
-  }
-  .game-logo-text{font-size:0.82rem;font-weight:700;color:var(--navy);}
-  .game-logo-text span{color:var(--green-dark);}
-  .game-title{
-    font-size:clamp(1.6rem,5vw,2.2rem);
-    font-weight:900;
-    color:var(--navy);
-    line-height:1.1;
-    margin-bottom:4px;
-  }
-  .game-title .emoji{font-size:1.1em;}
-  .game-subtitle{font-size:0.88rem;color:var(--gray-600);}
-
-  /* ── MAIN CARD ── */
-  .game-card{
-    background:rgba(255,255,255,0.95);
-    backdrop-filter:blur(16px);
-    border-radius:24px;
-    box-shadow:0 8px 40px rgba(8,24,41,0.12);
-    border:1px solid rgba(255,255,255,0.8);
-    padding:24px;
-    overflow:hidden;
-  }
-
-  /* ── STATS BAR ── */
-  .stats-bar{
-    display:grid;
-    grid-template-columns:1fr 1fr 1fr;
-    gap:8px;
-    margin-bottom:20px;
-  }
-  .stat-box{
-    background:var(--gray-50);
-    border:1.5px solid var(--gray-200);
-    border-radius:14px;
-    padding:10px 8px;
-    text-align:center;
-    transition:all .3s;
-  }
-  .stat-box.highlight{
-    background:rgba(139,197,63,0.1);
-    border-color:var(--green);
-  }
-  .stat-box.urgent{
-    background:rgba(220,38,38,0.07);
-    border-color:#dc2626;
-    animation:urgentPulse 1s infinite;
-  }
-  @keyframes urgentPulse{
-    0%,100%{transform:scale(1);}
-    50%{transform:scale(1.03);}
-  }
-  .stat-label{font-size:0.65rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gray-400);margin-bottom:2px;}
-  .stat-value{font-size:1.5rem;font-weight:900;color:var(--navy);line-height:1;}
-  .stat-value.green{color:var(--green-dark);}
-  .stat-value.red{color:#dc2626;}
-  .stat-value.combo{color:var(--blue);}
-
-  /* ── DIFFICULTY SELECTOR ── */
-  .difficulty-row{
-    display:flex;gap:6px;justify-content:center;margin-bottom:16px;
-  }
-  .diff-btn{
-    padding:6px 14px;
-    border-radius:100px;
-    border:1.5px solid var(--gray-200);
-    background:#fff;
-    color:var(--gray-600);
-    font-size:0.75rem;
-    font-weight:600;
-    cursor:pointer;
-    font-family:'Poppins',sans-serif;
-    transition:all .2s;
-  }
-  .diff-btn.active{background:var(--navy);border-color:var(--navy);color:#fff;}
-  .diff-btn:hover:not(.active){border-color:var(--blue);color:var(--blue);}
-
-  /* ── GRID ── */
-  .game-grid{
-    display:grid;
-    grid-template-columns:repeat(4,1fr);
-    grid-template-rows:repeat(4,1fr);
-    gap:8px;
-    aspect-ratio:1;
-    width:100%;
-    margin:0 auto 20px;
-  }
-  .grid-cell{
-    background:var(--gray-50);
-    border:2px solid var(--gray-200);
-    border-radius:14px;
-    display:flex;align-items:center;justify-content:center;
-    cursor:pointer;
-    transition:border-color .15s,transform .1s;
-    position:relative;
-    overflow:hidden;
-    user-select:none;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .grid-cell:hover{border-color:var(--blue);}
-  .grid-cell:active{transform:scale(0.93);}
-  .grid-cell.flash{
-    background:rgba(139,197,63,0.2);
-    border-color:var(--green);
-  }
-
-  /* ── BED ── */
-  .bed{
-    position:absolute;
-    inset:8%;
-    border-radius:10px;
-    display:flex;flex-direction:column;
-    align-items:center;justify-content:center;
-    cursor:pointer;
-    animation:bedPop .25s cubic-bezier(.34,1.56,.64,1) forwards;
-    font-size:clamp(1.3rem,3.5vw,1.8rem);
-    gap:2px;
-    transition:transform .1s;
-  }
-  .bed:hover{transform:scale(1.08);}
-  .bed:active{transform:scale(0.92);}
-
-  /* Bed colors by payer type */
-  .bed-medicaid{background:linear-gradient(135deg,var(--green-dark),var(--green));color:#fff;box-shadow:0 4px 14px rgba(111,160,48,0.4);}
-  .bed-medicare{background:linear-gradient(135deg,var(--blue),#2271b1);color:#fff;box-shadow:0 4px 14px rgba(24,87,147,0.4);}
-  .bed-private{background:linear-gradient(135deg,#7c3aed,#9d60f0);color:#fff;box-shadow:0 4px 14px rgba(124,58,237,0.4);}
-  .bed-combo{background:linear-gradient(135deg,#e67e22,#f39c12);color:#fff;box-shadow:0 4px 14px rgba(230,126,34,0.4);}
-
-  .bed-label{font-size:0.48rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:0.9;line-height:1;}
-
-  @keyframes bedPop{
-    from{transform:scale(0) rotate(-10deg);opacity:0;}
-    to{transform:scale(1) rotate(0deg);opacity:1;}
-  }
-  .bed.vanish{animation:bedVanish .25s ease-in forwards;}
-  @keyframes bedVanish{
-    0%{transform:scale(1);opacity:1;}
-    50%{transform:scale(1.2);opacity:.7;}
-    100%{transform:scale(0);opacity:0;}
-  }
-  .bed.hit{animation:bedHit .2s ease-out forwards;}
-  @keyframes bedHit{
-    0%{transform:scale(1);}
-    40%{transform:scale(1.25);}
-    100%{transform:scale(0) rotate(15deg);opacity:0;}
-  }
-
-  /* ── COMBO FLOAT ── */
-  .combo-float{
-    position:absolute;
-    top:10%;left:50%;
-    transform:translateX(-50%);
-    font-size:1rem;font-weight:900;
-    color:var(--green-dark);
-    pointer-events:none;
-    animation:floatUp .7s ease-out forwards;
-    z-index:10;
-    white-space:nowrap;
-    text-shadow:0 1px 4px rgba(0,0,0,.15);
-  }
-  @keyframes floatUp{
-    0%{opacity:1;transform:translateX(-50%) translateY(0) scale(1);}
-    100%{opacity:0;transform:translateX(-50%) translateY(-36px) scale(1.25);}
-  }
-
-  /* ── TIMER BAR ── */
-  .timer-track{
-    height:8px;background:var(--gray-100);
-    border-radius:100px;overflow:hidden;
-    margin-bottom:16px;
-  }
-  .timer-fill{
-    height:100%;
-    background:linear-gradient(90deg,var(--green),var(--blue));
-    border-radius:100px;
-    transition:width .9s linear,background .5s;
-  }
-  .timer-fill.warning{background:linear-gradient(90deg,#f59e0b,#ef4444);}
-
-  /* ── CONTROLS ── */
-  .btn{
-    display:block;width:100%;
-    padding:14px;
-    border-radius:14px;
-    border:none;cursor:pointer;
-    font-family:'Poppins',sans-serif;
-    font-size:1rem;font-weight:700;
-    transition:all .2s;
-  }
-  .btn-start{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;}
-  .btn-start:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(8,24,41,0.25);}
-  .btn-restart{background:linear-gradient(135deg,var(--green-dark),var(--green));color:#fff;}
-  .btn-restart:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(111,160,48,0.3);}
-
-  /* ── GAME OVER ── */
-  .game-over-panel{
-    display:none;
-    text-align:center;
-    padding:8px 0 4px;
-    border-top:1px solid var(--gray-200);
-    margin-top:16px;
-  }
-  .game-over-panel.show{display:block;}
-  .result-grade{font-size:2.5rem;margin-bottom:4px;}
-  .result-title{font-size:1.15rem;font-weight:800;color:var(--navy);margin-bottom:4px;}
-  .result-msg{font-size:0.85rem;color:var(--gray-600);margin-bottom:12px;line-height:1.5;}
-  .result-stats{
-    display:flex;gap:12px;justify-content:center;margin-bottom:16px;flex-wrap:wrap;
-  }
-  .result-stat{
-    background:var(--gray-50);border:1.5px solid var(--gray-200);
-    border-radius:12px;padding:8px 16px;text-align:center;
-  }
-  .result-stat-val{font-size:1.3rem;font-weight:900;color:var(--navy);}
-  .result-stat-lbl{font-size:0.65rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-400);}
-  .highscore-badge{
-    display:inline-flex;align-items:center;gap:6px;
-    background:rgba(139,197,63,0.15);border:1.5px solid var(--green);
-    border-radius:100px;padding:4px 14px;
-    font-size:0.78rem;font-weight:700;color:var(--green-dark);
-    margin-bottom:12px;
-  }
-
-  /* ── HOW TO PLAY ── */
-  .how-to{
-    margin-top:16px;
-    background:var(--gray-50);
-    border-radius:14px;
-    padding:14px 16px;
-    text-align:left;
-  }
-  .how-to-title{font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
-  .how-to ul{list-style:none;display:flex;flex-direction:column;gap:4px;}
-  .how-to li{font-size:0.77rem;color:var(--gray-600);display:flex;align-items:flex-start;gap:6px;line-height:1.4;}
-  .how-to li::before{content:'→';color:var(--green-dark);font-weight:700;flex-shrink:0;margin-top:1px;}
-
-  /* ── BED LEGEND ── */
-  .bed-legend{
-    display:flex;gap:6px;flex-wrap:wrap;justify-content:center;
-    margin-top:12px;
-  }
-  .legend-item{
-    display:flex;align-items:center;gap:5px;
-    font-size:0.7rem;font-weight:600;color:var(--gray-600);
-  }
-  .legend-dot{width:10px;height:10px;border-radius:3px;}
-  .ld-medicaid{background:var(--green);}
-  .ld-medicare{background:var(--blue);}
-  .ld-private{background:#7c3aed;}
-  .ld-combo{background:#e67e22;}
-
-  @media(max-width:380px){
-    .game-card{padding:16px;}
-    .stats-bar{gap:5px;}
-    .stat-value{font-size:1.2rem;}
-    .diff-btn{padding:5px 10px;}
-  }
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Medicaid Bed Locator — Addie Break Room</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>:root{--ink:#33353a;--navy:#081829;--green:#4f7a1c;--lime:#dcebc6;--sky:#d9e6f3;--blue:#185793;--red:#b0321b;--sun:#ffe9a8;--sk:255px 14px 225px 14px/14px 225px 14px 255px}
+*{box-sizing:border-box;margin:0}body{font-family:Poppins,sans-serif;color:var(--navy);background:#fff;padding:12px 10px 22px}[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto}h1{font-size:clamp(24px,5vw,34px);font-weight:800;text-align:center;line-height:1.15}h1 b{color:var(--green)}.sub{text-align:center;color:#475569;font-size:15px;margin:2px 0 8px}.meta{text-align:center;font-size:13px;font-weight:600;color:#475569}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.go{background:var(--green);color:#fff;border:0;border-radius:99px;padding:10px 28px;font-size:17px;font-weight:700;min-height:46px}
+.pill{background:#fff;border:2px solid var(--ink);border-radius:var(--sk);font-weight:600;font-size:15px;min-height:44px;padding:6px 16px}.pill.on,.pill[aria-pressed=true]{background:var(--lime)}.pill:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+.hud{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-bottom:8px}.hud div{border:2px solid var(--ink);border-radius:var(--sk);padding:3px 6px;text-align:center;font-size:12px;font-weight:600;color:#475569}.hud b{display:block;font-size:20px;line-height:1.25;color:var(--navy)}.hud .late{background:#fdecea}.hud .late b{color:var(--red)}
+.paper{position:relative;border:2.5px solid var(--ink);border-radius:14px;background:#fbfaf6;padding:8px}
+.over{position:absolute;left:0;right:0;top:0;min-height:100%;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:rgba(251,250,246,.97);text-align:center;padding:12px 14px;border-radius:11px}.over h2,.end h2{font-size:clamp(20px,4.6vw,26px);font-weight:800;line-height:1.2}.over p,.end p{font-size:15px;line-height:1.4;color:#334155;max-width:440px}.over img,.end img{width:92px}
+.end{border:2.5px solid var(--ink);border-radius:14px;background:#fbfaf6;text-align:center;padding:14px;margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:8px}.end .big{font-size:26px;font-weight:800;letter-spacing:.08em;color:var(--green)}.end .n{font-weight:700;color:var(--navy)}.end .sq{font-size:22px;line-height:1.25}
+.snd{display:block;margin:8px auto 0;background:none;border:0;color:var(--blue);font-size:14px;font-weight:600;text-decoration:underline;min-height:36px}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:99px;padding:8px 18px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;white-space:nowrap}.toast.show{opacity:1}
+/* The two hosts and what they say */
+.host{display:flex;align-items:flex-end;gap:2px;height:104px;margin:0 0 8px;position:relative}.host img{width:80px;height:98px;flex:none;transform-origin:50% 92%}.host .bub{align-self:center;margin-left:12px;border:2px solid var(--ink);border-radius:16px;background:#fff;padding:8px 12px;font-weight:600;font-size:15px;line-height:1.3;position:relative;max-width:300px}.host .bub:before{content:'';position:absolute;left:-9px;top:50%;width:13px;height:13px;background:#fff;border:solid var(--ink);border-width:0 0 2px 2px;transform:translateY(-50%) rotate(45deg)}
+@media(max-width:480px){.host{height:88px}.host img{width:66px;height:82px}.host .bub{font-size:14px;padding:6px 10px;margin-left:10px}}
+.hop img{animation:hop 1s ease-in-out 2}.hop img+img{animation-delay:.25s}@keyframes hop{0%,100%{transform:none}25%{transform:scale(1.06,.9)}55%{transform:translateY(-16px)}}
+.dance img{animation:dance 1.5s ease-in-out 3}.dance img+img{animation-direction:reverse}@keyframes dance{0%,100%{transform:none}20%{transform:rotate(-16deg) translateY(-8px)}45%{transform:rotate(16deg)}70%{transform:translateY(-14px) rotate(180deg)}85%{transform:translateY(-14px) rotate(360deg)}}
+.sag img{animation:sag 1.8s ease-in-out}@keyframes sag{0%,100%{transform:none}40%,70%{transform:scale(1.07,.86)}}
+.fight img{animation:fL 1.1s ease-in-out 3}.fight img+img{animation-name:fR}@keyframes fL{0%,100%{transform:none}50%{transform:translateX(8px) rotate(11deg)}}@keyframes fR{0%,100%{transform:none}50%{transform:translateX(-8px) rotate(-11deg)}}
+.faint img{animation:faint 1.6s ease-in forwards}.faint img+img{animation:sag 1.8s ease-in-out .8s}@keyframes faint{0%{transform:none}35%{transform:rotate(9deg)}55%{transform:rotate(-6deg)}100%{transform:rotate(-84deg) translate(14px,-10px)}}
+.loom img{animation:loom 1.4s ease-in-out 3 alternate}@keyframes loom{0%{transform:none}100%{transform:scale(1.14)}}.loom:before{content:'';position:absolute;left:0;bottom:0;width:150px;height:74px;z-index:-1;background:linear-gradient(#ffe08a,#f39a1f 55%,#e2571e);clip-path:polygon(0 100%,3% 40%,10% 66%,17% 8%,26% 60%,34% 22%,42% 64%,52% 0,60% 58%,69% 18%,78% 62%,87% 10%,94% 56%,100% 34%,100% 100%);animation:flick .9s ease-in-out infinite alternate;transform-origin:50% 100%}@keyframes flick{to{transform:scaleY(1.2) skewX(4deg)}}
+.swap img{animation:swL 2.4s ease-in-out}.swap img+img{animation-name:swR}@keyframes swL{0%,100%{transform:none}35%,65%{transform:translateX(82px)}50%{transform:translateX(82px) rotate(360deg)}}@keyframes swR{0%,100%{transform:none}35%,65%{transform:translateX(-82px)}50%{transform:translateX(-82px) rotate(-360deg)}}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style>
-</head>
-<body>
+<style>
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.c{position:relative;aspect-ratio:1/.92;border:2px solid #b9bec6;border-radius:var(--sk);background:#fff;padding:0;overflow:hidden}.c img{position:absolute;left:3%;bottom:0;width:94%;transform-origin:50% 100%}
+.c .sg{position:absolute;left:50%;top:3px;transform:translateX(-50%);font:700 14px/1.25 'Barlow Condensed','Arial Narrow',sans-serif;border:1.5px solid var(--ink);border-radius:5px;padding:0 6px;white-space:nowrap;z-index:2}
+.c.open{border-color:var(--ink);background:#fdf8ea}.c.open img{animation:pop .45s ease-out}.c.soon img{animation:wob .5s ease-in-out infinite alternate}.c.hit{background:var(--lime);border-color:var(--green)}.c.hit img{animation:land .8s ease-out}.c.gone{background:#f1f2f4}.c.gone .sg{top:auto;bottom:3px;background:#fff}.c .dr{opacity:.55;animation:none!important}
+.c .pt{position:absolute;right:4px;top:22px;font-weight:800;font-size:17px;color:var(--green);z-index:3;text-shadow:0 0 4px #fff,0 0 4px #fff;animation:up 1s ease-out forwards}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.08)}}@keyframes wob{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}@keyframes land{0%{transform:translateY(-26px)}45%{transform:scale(1.1,.8)}70%{transform:scale(.96,1.06)}}@keyframes up{to{transform:translateY(-14px);opacity:.2}}
+.bar{height:10px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;margin-bottom:8px;background:#fff}.bar i{display:block;height:100%;width:100%;background:#8BC53F;transition:width 1s linear}
+</style></head><body><div class="wrap"><h1>Medicaid <b>Bed Locator</b></h1><p class="sub">Tap an open bed before someone else takes it.</p>
+<div id="host"></div><div class="hud"><div>Score<b id="sc">0</b></div><div id="tb">Time left<b id="tm">60</b></div><div>Next bed<b id="cb">+1</b></div></div><div class="bar"><i id="bar"></i></div>
+<div class="paper"><div id="grid"></div>
+<div class="over" id="ov"><h2 id="oh">Find your patient a bed</h2><p id="op">Open beds pop up and don’t stay open long. Tap them quickly in a row and each one is worth more.</p><p class="n" id="os"></p><div class="row" id="df"><button class="pill on" data-d="easy">Easy</button><button class="pill" data-d="medium">Medium</button><button class="pill" data-d="hard">Hard</button></div><button class="go" id="go">Start looking</button></div></div></div>
+<script>var NS='http://www.w3.org/2000/svg',$=function(i){return document.getElementById(i)};
+var uid=0,seed=7;
+function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+var ST={
+A:{hy:56,rx:33,ry:33,sy:92,sw:24,ww:27,by:158,hip:11,leg:66,lw:8,ua:30,la:28,aw:7,pass:2,w:2.5,j:.9,hatch:0,eye:'dot'},
+B:{hy:40,rx:20,ry:25,sy:72,sw:31,ww:22,by:146,hip:12,leg:98,lw:11,ua:38,la:36,aw:8,pass:3,w:1.25,j:1.1,hatch:1,eye:'real'},
+C:{hy:80,rx:55,ry:52,sy:133,sw:20,ww:24,by:188,hip:10,leg:44,lw:8,ua:24,la:24,aw:7,pass:2,w:2,j:.9,hatch:1,eye:'big'}};
+var COL={doc:{hair:'#2b2320',skin:'#9a6a47',top:'#dfe8f2',leg:'#185793'},cm:{hair:'#8a4b22',skin:'#e8b48c',top:'#6fa03a',leg:'#3f4d63'},family:{hair:'#9a9a9a',skin:'#e3a583',top:'#b0432f',leg:'#8b7355'},liaison:{hair:'#3a2a1c',skin:'#c98f63',top:'#185793',leg:'#2f3a4a'}};
+function sample(d,step){return d.split(/(?=M)/).filter(function(s){return s.trim()}).map(function(s){var p=document.createElementNS(NS,'path');p.setAttribute('d',s);var L=p.getTotalLength(),n=Math.max(2,Math.ceil(L/step)),o=[];for(var i=0;i<=n;i++){var q=p.getPointAtLength(L*i/n);o.push([q.x,q.y])}o.L=L;return o})}
+function pen(S,d,o){o=o||{};var out='',subs=sample(d,6),np=o.pass||S.pass;for(var k=0;k<np;k++){var a=rnd()*6,b=rnd()*6,D='';subs.forEach(function(P){var j=Math.min(S.j,P.L/28)*(k?1.25:.7);D+='M'+P.map(function(p){return (p[0]+j*Math.sin(p[1]*.09+a+p[0]*.05)).toFixed(1)+' '+(p[1]+j*Math.sin(p[0]*.1+b+p[1]*.04)).toFixed(1)}).join('L')});
+out+='<path d="'+D+'" fill="none" stroke="'+(o.c||'#33353a')+'" stroke-width="'+((o.w||1)*S.w*(k?.7:1)).toFixed(2)+'" stroke-linecap="round" stroke-linejoin="round" opacity="'+(k?.5:.9)+'"/>'}return out}
+function paper(d,f){return '<path d="'+d+'" fill="'+(f||'#fff')+'"/>'}
+// Pencil shading: strokes laid across a shape, clipped to it
+function shade(S,d,gap,op,c,w,ang){var id='c'+(++uid),b=[1e9,1e9,-1e9,-1e9];sample(d,8).forEach(function(P){P.forEach(function(p){b=[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])]})});var h=b[3]-b[1],s=(ang==null?.7:ang),D='';for(var x=b[0]-Math.abs(h*s);x<b[2]+Math.abs(h*s);x+=gap*(.75+rnd()*.5)){var r=rnd()*3-1.5;D+='M'+(x+r).toFixed(1)+' '+(b[3]+2)+'Q'+(x+h*s/2+2).toFixed(1)+' '+((b[1]+b[3])/2).toFixed(1)+' '+(x+h*s-r).toFixed(1)+' '+(b[1]-2)}
+return '<clipPath id="'+id+'"><path d="'+d+'"/></clipPath><path clip-path="url(#'+id+')" d="'+D+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" opacity="'+op+'"/>'}
+function tint(S,d,c){return '<g class="tint">'+shade(S,d,3.1,.62,c,3,.55)+'</g>'}
+function tube(p,q,r,w0,w1){var A=[],B=[];for(var i=0;i<=8;i++){var t=i/8,u=1-t,x=u*u*p[0]+2*u*t*q[0]+t*t*r[0],y=u*u*p[1]+2*u*t*q[1]+t*t*r[1],dx=2*u*(q[0]-p[0])+2*t*(r[0]-q[0]),dy=2*u*(q[1]-p[1])+2*t*(r[1]-q[1]),l=Math.hypot(dx,dy)||1,w=w0+(w1-w0)*t;A.push([x-dy/l*w,y+dx/l*w]);B.unshift([x+dy/l*w,y-dx/l*w])}return 'M'+A.concat(B).map(function(z){return z[0].toFixed(1)+' '+z[1].toFixed(1)}).join('L')+'Z'}
+function ell(x,y,a,b){return 'M'+(x-a)+' '+y+'a'+a+' '+b+' 0 1 1 '+2*a+' 0a'+a+' '+b+' 0 1 1 '+(-2*a)+' 0Z'}
+// Big-head pencil characters built in moving parts: body, head, pupils, brows, mouths, arms, legs, plus devil extras.
+COL.payer={hair:'#a5532a',skin:'#f0c3a0',top:'#2a9d98',leg:'#2a7d7a'};COL.payer2={hair:'#d9a93f',skin:'#e8b995',top:'#7a5aa6',leg:'#4a4a55'};
+COL.admin={hair:'#4a4d54',skin:'#e3b08c',top:'#3f4d63',leg:'#2b2f3a'};COL.patient={hair:'#b9b9b9',skin:'#e8b995',top:'#a9d3ea',leg:'#a9d3ea'};var RIG={},FL='';
+function rig(role){if(RIG[role])return RIG[role];seed=101+role.length*37+role.charCodeAt(0);
+var S=ST.C,C=COL[role],G='#4a4d54',cx=100,hx=100,hy=S.hy,H=function(s){var i=0;return s.replace(/-?\d*\.?\d+/g,function(m){return (i++%2?hy+m*S.ry:hx+m*S.rx).toFixed(1)+' '})};
+function T(d,c){return shade(S,d,3.1,.62,c,3,.55)}
+function part(d,c,g){return paper(d)+(c?T(d,c):'')+(g?shade(S,d,g[0],g[1],G,1):'')+pen(S,d)}
+var o='<svg viewBox="-12 -20 224 272" aria-hidden="true"><g class="bod">';
+// tail, only shown for devils
+o+='<g class="dv">'+pen(S,'M112 184C150 196 168 176 160 158C156 146 170 140 176 146',{c:'#8f1f12',w:1.6})+part('M172 150L190 134L186 156Z','#d22f1c')+'</g>';
+['L','R'].forEach(function(k,i){var s=i?1:-1,p=[cx+s*S.hip,S.by-6],r=[p[0]+s*4,p[1]+S.leg],f='M'+(r[0]-s*8)+' '+(r[1]-3)+'C'+(r[0]-s*8)+' '+(r[1]+9)+' '+(r[0]+s*18)+' '+(r[1]+10)+' '+(r[0]+s*18)+' '+(r[1]+5)+'C'+(r[0]+s*16)+' '+(r[1]-1)+' '+(r[0]+s*8)+' '+(r[1]-2)+' '+(r[0]+s*6)+' '+(r[1]-4)+'Z';
+o+='<g class="l'+k+'">'+part(tube(p,[p[0]+s*2,p[1]+S.leg*.5],r,S.lw,S.lw*.8),C.leg,[4.5,.4])+paper(f)+shade(S,f,1.8,.8,'#33353a',1.3,.5)+pen(S,f)+'</g>'});
+var sy=S.sy,by=S.by+(role==='doc'?12:0),sw=S.sw,ww=S.ww+(role==='doc'?3:0),m=sy+(S.by-sy)*.5,v=sw*.42;
+o+=part('M'+(cx-sw*.45)+' '+sy+'C'+(cx-sw*.9)+' '+(sy+1)+' '+(cx-sw)+' '+(sy+6)+' '+(cx-sw)+' '+(sy+16)+'L'+(cx-ww)+' '+by+'Q'+cx+' '+(by+5)+' '+(cx+ww)+' '+by+'L'+(cx+sw)+' '+(sy+16)+'C'+(cx+sw)+' '+(sy+6)+' '+(cx+sw*.9)+' '+(sy+1)+' '+(cx+sw*.45)+' '+sy+'Q'+cx+' '+(sy+4)+' '+(cx-sw*.45)+' '+sy+'Z',C.top,role==='doc'?[9,.28]:[4.6,.35]);
+if(role==='doc')o+=pen(S,'M'+(cx-v)+' '+sy+'L'+cx+' '+m+'L'+(cx+v)+' '+sy+'M'+cx+' '+m+'V'+(by+2)+'M'+(cx+9)+' '+(by-16)+'h10')+pen(S,'M'+(cx-13)+' '+(sy+1)+'Q'+(cx-13)+' '+(m+4)+' '+(cx-2)+' '+(m+6)+'M'+(cx+13)+' '+(sy+1)+'Q'+(cx+12)+' '+(m-6)+' '+(cx+9)+' '+(m+2),{w:1.4,c:'#185793'})+pen(S,ell(cx+9,m+6,4,4),{w:1.3,c:'#185793'});
+if(role==='cm'){var bd='M'+(cx-6)+' '+(m-2)+'h12v15h-12Z';o+=pen(S,'M'+(cx-v)+' '+sy+'L'+(cx-4)+' '+(by+1)+'M'+(cx+v)+' '+sy+'L'+(cx+4)+' '+(by+1))+pen(S,'M'+(cx-6)+' '+sy+'L'+cx+' '+(m-2)+'L'+(cx+6)+' '+sy,{c:'#185793'})+paper(bd)+pen(S,bd)+pen(S,'M'+(cx-3)+' '+(m+3)+'h6M'+(cx-3)+' '+(m+8)+'h6',{pass:1})}
+if(role==='family'){var z='M'+(cx-sw+3)+' '+(m-4);for(var i=0;i<8;i++)z+='l'+((sw*2-6)/8)+' '+(i%2?7:-7);o+=pen(S,z)+pen(S,'M'+(cx-ww+2)+' '+(by-7)+'Q'+cx+' '+(by-2)+' '+(cx+ww-2)+' '+(by-7))}
+if(role==='liaison'||role==='admin'||role==='payer2'){var sh='M'+(cx-v)+' '+sy+'L'+cx+' '+m+'L'+(cx+v)+' '+sy+'Z';o+=paper(sh)+pen(S,sh);if(role==='liaison'||role==='admin'){var ti='M'+(cx-3)+' '+(sy+4)+'h6l3 16l-6 7l-6 -7Z';o+=part(ti,'#b0432f',[2.4,.5])}else o+=part('M'+cx+' '+(sy+8)+'L'+(cx-11)+' '+(sy+2)+'V'+(sy+15)+'ZM'+cx+' '+(sy+8)+'L'+(cx+11)+' '+(sy+2)+'V'+(sy+15)+'Z','#d22f1c');o+=pen(S,'M'+cx+' '+(m+2)+'V'+(by+2))}
+if(role==='payer')o+=pen(S,'M'+(cx-v)+' '+sy+'L'+cx+' '+(sy+16)+'L'+(cx+v)+' '+sy+'M'+(cx-17)+' '+(by-20)+'h13v13h-13Z')+pen(S,'M'+(cx+6)+' '+(m+2)+'h9M'+(cx+10.5)+' '+(m-2.5)+'v9',{c:'#b0321b'});
+// head
+o+='<g class="hd">';if(role==='doc')o+=part(H('M-.42 -1.3 C-.42 -1.8 .42 -1.8 .42 -1.3 C.42 -.85 -.42 -.85 -.42 -1.3Z'),C.hair,[2,.7]);
+if(role==='payer'){var sc='M-1.02 .28',n=11;for(var q=1;q<=n;q++){var a0=Math.PI*(1.09-(q-.5)/n*1.18),a1=Math.PI*(1.09-q/n*1.18);sc+=' Q'+(Math.cos(a0)*1.5).toFixed(2)+' '+(-Math.sin(a0)*1.5-.08).toFixed(2)+' '+(Math.cos(a1)*1.13).toFixed(2)+' '+(-Math.sin(a1)*1.18-.05).toFixed(2)}o+=part(H(sc+' Z'),C.hair,[3,.45])}
+o+=part(H('M-.95 -.05 C-1.2 -.2 -1.25 .35 -.93 .3Z'),C.skin)+part(H('M.95 -.05 C1.2 -.2 1.25 .35 .93 .3Z'),C.skin);
+var hd=H('M-1 0 C-1 -1.3 1 -1.3 1 0 C1 .75 .55 1.02 0 1.02 C-.55 1.02 -1 .75 -1 0Z');o+=paper(hd)+T(hd,C.skin)+shade(S,H('M.35 1 C.75 .6 .8 -.2 .6 -.8 C1.1 -.5 1.1 .7 .35 1Z'),3,.35,G,1)+'<g class="dv red">'+shade(S,hd,2.4,.8,'#d6301c',2.6,.55)+'</g>'+pen(S,hd);
+var X=[hx-.36*S.rx,hx+.36*S.rx],Y=hy-.08*S.ry;X.forEach(function(x){var e=ell(x,Y,11,12);o+=paper(e)+pen(S,e)});
+o+='<g class="ey">'+X.map(function(x){return '<circle cx="'+x+'" cy="'+(Y+1)+'" r="5" fill="#33353a"/><circle cx="'+(x+1.6)+'" cy="'+(Y-1)+'" r="1.4" fill="#fff"/>'}).join('')+'</g><g class="lid">'+X.map(function(x){var d='M'+(x-12)+' '+(Y-2)+'C'+(x-11)+' '+(Y-16)+' '+(x+11)+' '+(Y-16)+' '+(x+12)+' '+(Y-2)+'Z';return part(d,C.skin)}).join('')+'</g>';
+[['bn',0,-20,3],['bm',7,-15,0],['bs',-4,-20,3],['bu',0,-28,5]].forEach(function(b){o+='<g class="b '+b[0]+'">'+[-1,1].map(function(s,i){var x=X[i],y=Y+b[2];return pen(S,'M'+(x-13)+' '+(y+(s<0?-b[1]:b[1]))+'Q'+x+' '+(y-b[3])+' '+(x+13)+' '+(y+(s<0?b[1]:-b[1])),{w:1.9})}).join('')+'</g>'});
+o+=pen(S,'M'+(hx-6)+' '+(hy+15)+'Q'+(hx+1)+' '+(hy+25)+' '+(hx+7)+' '+(hy+14));
+var my=hy+.58*S.ry,w=S.rx*.34,h=S.ry*.36;function mth(c,s){o+='<g class="m '+c+'">'+s+'</g>'}
+mth('mn',pen(S,'M'+(hx-w)+' '+my+'Q'+hx+' '+(my+2)+' '+(hx+w)+' '+my));mth('ms',pen(S,'M'+(hx-w)+' '+(my-1)+'Q'+hx+' '+(my+15)+' '+(hx+w)+' '+(my-1),{w:1.3}));mth('mf',pen(S,'M'+(hx-w)+' '+(my+5)+'Q'+hx+' '+(my-6)+' '+(hx+w)+' '+(my+5),{w:1.3}));
+var mw=ell(hx,my+4,7,9);mth('mw',paper(mw,'#4a3432')+pen(S,mw));
+var mo='M'+(hx-w*.75)+' '+(my-6)+'Q'+hx+' '+(my-11)+' '+(hx+w*.75)+' '+(my-6)+'Q'+(hx+w*1.5)+' '+(my+h*.5)+' '+(hx+w*1.15)+' '+(my+h)+'Q'+hx+' '+(my+h-5)+' '+(hx-w*1.15)+' '+(my+h)+'Q'+(hx-w*1.5)+' '+(my+h*.5)+' '+(hx-w*.75)+' '+(my-6)+'Z',te='M'+(hx-w*.7)+' '+(my-6)+'Q'+hx+' '+(my-10)+' '+(hx+w*.7)+' '+(my-6)+'l1 5h-'+(w*1.4+2)+'Z';mth('mo',paper(mo,'#4a3432')+paper(te)+pen(S,mo));
+var gr='M'+(hx-w*1.5)+' '+(my-8)+'Q'+hx+' '+(my+5)+' '+(hx+w*1.5)+' '+(my-8)+'Q'+(hx+w)+' '+(my+15)+' '+hx+' '+(my+16)+'Q'+(hx-w)+' '+(my+15)+' '+(hx-w*1.5)+' '+(my-8)+'Z',tt='';for(var g=-2;g<=2;g++)tt+='M'+(hx+g*8)+' '+(my-1-Math.abs(g)*1.5)+'V'+(my+15-Math.abs(g)*2.5);mth('mg',paper(gr)+pen(S,tt,{pass:1,w:.7})+pen(S,gr));
+var hr={doc:'M-1 -.05 C-1.12 -1.4 1.12 -1.4 1 -.05 C.85 -.55 .5 -.82 0 -.8 C-.5 -.82 -.85 -.55 -1 -.05Z',cm:'M-1 -.15 C-1.35 -1.5 1.35 -1.5 1.02 -.15 C1.2 .35 1.28 .75 1.12 1.02 C.95 1.1 .8 .95 .9 .45 L.93 -.1 C.5 -.25 .05 -.5 -.15 -.8 C-.3 -.45 -.65 -.2 -.92 -.1 L-.9 .45 C-.8 .95 -.95 1.1 -1.12 1.02 C-1.28 .75 -1.2 .35 -1 -.15Z',liaison:'M-1 -.12 C-1.2 -.95 -.75 -1.35 -.1 -1.22 C.45 -1.5 1.25 -1.1 1 -.12 C.92 -.45 .75 -.6 .45 -.62 C0 -.55 -.45 -.6 -.72 -.75 C-.85 -.55 -.95 -.4 -1 -.12Z',payer:'M-1.02 -.05 C-1.05 -1.2 1.05 -1.2 1.02 -.05 C.95 -.35 .8 -.55 .62 -.5 C.5 -.75 .28 -.75 .18 -.58 C.02 -.8 -.2 -.78 -.28 -.58 C-.45 -.75 -.65 -.65 -.68 -.45 C-.85 -.45 -.98 -.25 -1.02 -.05Z',payer2:'M-1 -.1 C-1.12 -1.15 -.6 -1.3 .1 -1.24 C.9 -1.3 1.15 -.8 1 -.1 C.95 -.4 .85 -.6 .7 -.72 C.2 -.5 -.4 -.5 -.8 -.85 C-.88 -.6 -.95 -.35 -1 -.1Z',admin:'M-1 -.1 C-1.15 -1.35 1.15 -1.35 1 -.1 C.95 -.6 .6 -.95 0 -.9 C-.6 -.95 -.95 -.6 -1 -.1Z'}[role];
+if(hr)o+=part(H(hr),C.hair,[role==='doc'?1.8:2.8,.55]);
+if(role==='family'||role==='patient'){[-1,1].forEach(function(s){o+=part(H('M'+s*.93+' .12 C'+s*1.3+' .1 '+s*1.32+' -.55 '+s*.98+' -.62 C'+s*.8+' -.45 '+s*.88+' -.15 '+s*.93+' .12Z'),C.hair,[3,.4])});o+=pen(S,H('M-.35 -.98 C-.1 -1.2 .1 -1.15 .3 -1.05'),{pass:1})+part(H('M0 .37 C-.2 .27 -.45 .41 -.5 .55 C-.25 .53 -.1 .55 0 .49 C.1 .55 .25 .53 .5 .55 C.45 .41 .2 .27 0 .37Z'),C.hair,[2,.5])}
+if(role==='cm')o+=pen(S,ell(X[0],Y,15,15)+ell(X[1],Y,15,15)+'M'+(X[0]+15)+' '+Y+'Q'+hx+' '+(Y-3)+' '+(X[1]-15)+' '+Y,{c:'#185793'});
+if(role==='payer2')o+=pen(S,H('M-1.08 -.02 C-1.2 -1.5 1.2 -1.5 1.08 -.02'),{w:1.5})+part(ell(hx-S.rx*1.06,hy+4,7,11),'#4a4a55')+pen(S,H('M-1.02 .25 C-.95 .75 -.7 .9 -.42 .82'),{w:1.3})+part(ell(hx-S.rx*.38,hy+S.ry*.82,5,4),'#4a4a55');
+// horns and goatee
+o+='<g class="dv horns">'+part(H('M-.72 -.78 C-1.05 -1.05 -1.05 -1.4 -.85 -1.62 C-.82 -1.3 -.6 -1.15 -.36 -.98Z'),'#d22f1c',[3,.4])+part(H('M.72 -.78 C1.05 -1.05 1.05 -1.4 .85 -1.62 C.82 -1.3 .6 -1.15 .36 -.98Z'),'#d22f1c',[3,.4])+part(H('M-.14 .96 C-.05 .9 .05 .9 .14 .96 L.02 1.24Z'),'#33353a')+'</g></g>';
+// arms, left then right with a prop
+[[[-.45,.9],[.05,1]],[[.55,.8],[.55,-.55]]].forEach(function(Q,i){var s=i?1:-1,p=[cx+s*(sw-4),sy+10],q=[p[0]+Q[0][0]*24,p[1]+Q[0][1]*24],r=[q[0]+Q[1][0]*24,q[1]+Q[1][1]*24],mid=[q[0]+(q[0]-(p[0]+r[0])/2)*.7,q[1]+(q[1]-(p[1]+r[1])/2)*.7],x=r[0],y=r[1],pr='';
+if(i){if(role==='doc'||role==='admin')pr=part('M'+(x-4)+' '+(y-18)+'l22 3l-4 27l-22 -3Z')+pen(S,'M'+(x+3)+' '+(y-9)+'l11 2M'+(x+2)+' '+(y-3)+'l11 2',{pass:1});
+if(role==='cm')pr=part('M'+(x-6)+' '+(y-14)+'h9l3 4h16v22h-28Z','#e0a800');
+if(role==='family')for(var f=0;f<3;f++){var fx=x-7+f*8,fy=y-24-(f%2)*7;pr+=pen(S,'M'+x+' '+(y+6)+'L'+fx+' '+fy,{pass:1,c:'#5d8a22'})+part(ell(fx,fy,5,5),'#d0556b')+'<circle cx="'+fx+'" cy="'+fy+'" r="1.6" fill="#33353a"/>'}
+if(role==='liaison')pr=part('M'+(x-4)+' '+(y-22)+'h24v28h-24Z')+pen(S,'M'+(x+1)+' '+(y-6)+'v-6l7 -6l7 6v6Z',{c:'#5d8a22'});
+if(role==='payer')pr=part('M'+(x-5)+' '+(y-22)+'h14v27h-14Z','#4a4a55')+paper('M'+(x-2)+' '+(y-18)+'h8v13h-8Z','#dff0ff');
+if(role==='payer2')pr=part('M'+(x-4)+' '+(y-22)+'h25v28h-25Z')+pen(S,'M'+(x+2)+' '+(y-16)+'l13 15M'+(x+15)+' '+(y-16)+'l-13 15',{c:'#c2452d',w:1.6})}
+var hn=ell(x,y,S.aw*.95,S.aw*.9);o+='<g class="a'+(i?'R':'L')+'">'+part(tube(p,mid,r,S.aw,S.aw*.8),C.top,role==='doc'?[9,.28]:[4.6,.35])+(i?'<g class="prop">'+pr+'</g><g class="dv">'+pen(S,'M'+(x-6)+' '+(y+44)+'L'+(x+10)+' '+(y-46),{c:'#6b2a14',w:2})+pen(S,'M'+(x-3)+' '+(y-62)+'Q'+(x-6)+' '+(y-44)+' '+(x+10)+' '+(y-44)+'Q'+(x+26)+' '+(y-42)+' '+(x+27)+' '+(y-58)+'M'+(x+10)+' '+(y-44)+'L'+(x+13)+' '+(y-66),{c:'#b0321b',w:1.8})+'</g>':'')+part(hn,C.skin)+'</g>'});
+return RIG[role]=o+'</g></svg>'}
 
-<canvas id="bgCanvas"></canvas>
+var S1={j:.9,w:1.7,pass:2},INK='#33353a';
+function P(d,c,g){return paper(d)+(c?shade(S1,d,3.4,.6,c,3.2,.55):'')+(g?shade(S1,d,5,.3,'#4a4d54',1,null):'')+pen(S1,d)}
+function box(x,y,w,h){return 'M'+x+' '+y+'h'+w+'v'+h+'h'+(-w)+'Z'}
+function txt(x,y,s,z,c){return '<text x="'+x+'" y="'+y+'" font-family="Segoe Print,Comic Sans MS,Chalkboard,cursive" font-weight="700" font-size="'+z+'" fill="'+(c||INK)+'" text-anchor="middle">'+s+'</text>'}
 
-<div class="game-wrap">
-  <!-- HEADER -->
-  <div class="game-header">
-    <div class="game-logo">
-      <div class="game-logo-mark">A</div>
-      <span class="game-logo-text">addie<span> Break Room</span></span>
-    </div>
-    <h1 class="game-title"><span class="emoji">🏥</span> Medicaid Bed Locator</h1>
-    <p class="game-subtitle">Tap available beds before they fill up!</p>
-  </div>
+function inner(r){return rig(r).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}
+var UC={},POSE={devil:'.dv{display:inline}.prop{display:none}',up:'.aL{transform:rotate(100deg);transform-origin:84px 143px}.prop{display:none}',bed:'.lL,.lR,.prop{display:none}',zzz:'.lid{display:inline}.lL,.lR,.prop{display:none}'};
+function uri(s,vb,css){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="'+NS+'" width="'+vb[2]+'" height="'+vb[3]+'" viewBox="'+vb.join(' ')+'"><style>'+(css||'')+'</style>'+s+'</svg>')}
+function pose(m,b,x){return '.m,.b,.lid,.dv{display:none}.'+m+',.'+b+'{display:inline}'+(POSE[x]||'')}
+function toon(r,m,b,x){var k=[r,m,b,x].join();return UC[k]||(UC[k]=uri(inner(r),[-12,-20,224,272],pose(m,b,x)))}
+function pic(r,m,b,x){return '<img alt="" src="'+toon(r,m,b,x)+'">'}
+// Two characters who react to the game: faces for each, then the way they move
+var ACT={idle:['ms','bn','mn','bn'],happy:['ms','bu','mg','bn','hop'],dance:['mg','bu','mg','bu','dance','up'],oops:['mf','bs','mw','bu','sag'],yell:['mo','bm','mo','bm','fight'],devil:['mg','bm','mg','bm','loom','devil'],faint:['mw','bu','mf','bs','faint'],swap:['mo','bu','mg','bu','swap']};
+function Host(el,a,b){var t;el.classList.add('host');el.innerHTML='<img alt=""><img alt=""><p class="bub" aria-live="polite"></p>';var I=el.querySelectorAll('img'),B=el.querySelector('.bub');
+function act(k,s,hold){var A=ACT[k];clearTimeout(t);el.classList.remove('hop','dance','sag','fight','loom','faint','swap');I[0].src=toon(a,A[0],A[1],A[5]);I[1].src=toon(b,A[2],A[3],A[5]);void el.offsetWidth;if(A[4])el.classList.add(A[4]);if(s!=null)B.textContent=s;if(k!=='idle'&&!hold)t=setTimeout(function(){act('idle')},4600)}
+act('idle','');return act}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+// Sounds are made in the browser and stay off until the player turns them on
+var snd=false,AC;
+function tone(a,b,ms,ty,v,wait){if(!snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var q=AC.currentTime+(wait||0)/1000,o=AC.createOscillator(),g=AC.createGain();o.type=ty||'sine';o.frequency.setValueAtTime(a,q);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),q+ms/1000);g.gain.setValueAtTime(v||.07,q);g.gain.exponentialRampToValueAtTime(.0008,q+ms/1000);o.connect(g).connect(AC.destination);o.start(q);o.stop(q+ms/1000)}catch(e){}}
+var SFX={right:function(){tone(520,780,180,'triangle')},wrong:function(){tone(230,110,300,'square',.045)},win:function(){[392,523,659,784].forEach(function(f,i){tone(f,f,260,'triangle',.07,i*170)})},lose:function(){tone(300,70,800,'sawtooth',.05)},hint:function(){tone(528,528,300)},disappear:function(){tone(640,160,600)}};
+(function(){var b=document.createElement('button');b.className='snd';b.textContent='Turn sound on';b.setAttribute('aria-pressed','false');b.onclick=function(){snd=!snd;b.textContent=snd?'Turn sound off':'Turn sound on';b.setAttribute('aria-pressed',snd);SFX.right()};document.querySelector('.wrap').appendChild(b)})();
+function copyBtn(btn,text){btn.onclick=function(){function ok(){btn.textContent='Copied'}function old(){var a=document.createElement('textarea');a.value=text;document.body.appendChild(a);a.select();var d=document.execCommand('copy');a.remove();btn.textContent=d?'Copied':'Couldn’t copy'}try{navigator.clipboard.writeText(text).then(ok,old)}catch(e){old()}}}
 
-  <!-- MAIN CARD -->
-  <div class="game-card">
-
-    <!-- STATS -->
-    <div class="stats-bar">
-      <div class="stat-box" id="scoreBox">
-        <div class="stat-label">Beds Found</div>
-        <div class="stat-value green" id="scoreVal">0</div>
-      </div>
-      <div class="stat-box" id="timerBox">
-        <div class="stat-label">Time Left</div>
-        <div class="stat-value" id="timerVal">60</div>
-      </div>
-      <div class="stat-box" id="comboBox">
-        <div class="stat-label">Combo</div>
-        <div class="stat-value combo" id="comboVal">×1</div>
-      </div>
-    </div>
-
-    <!-- TIMER BAR -->
-    <div class="timer-track">
-      <div class="timer-fill" id="timerFill" style="width:100%"></div>
-    </div>
-
-    <!-- DIFFICULTY -->
-    <div class="difficulty-row" id="diffRow">
-      <button class="diff-btn active" data-diff="easy">😊 Easy</button>
-      <button class="diff-btn" data-diff="medium">😤 Medium</button>
-      <button class="diff-btn" data-diff="hard">🔥 Hard</button>
-    </div>
-
-    <!-- GRID -->
-    <div class="game-grid" id="gameGrid"></div>
-
-    <!-- CONTROLS -->
-    <button class="btn btn-start" id="startBtn">▶ Start Locating Beds</button>
-    <button class="btn btn-restart" id="restartBtn" style="display:none;">🔄 Find More Beds</button>
-
-    <!-- GAME OVER -->
-    <div class="game-over-panel" id="gameOverPanel">
-      <div class="result-grade" id="resultGrade"></div>
-      <div class="result-title" id="resultTitle"></div>
-      <div class="result-msg" id="resultMsg"></div>
-      <div class="highscore-badge" id="highscoreBadge" style="display:none;">🏆 New High Score!</div>
-      <div class="result-stats">
-        <div class="result-stat">
-          <div class="result-stat-val" id="finalScore">0</div>
-          <div class="result-stat-lbl">Beds Found</div>
-        </div>
-        <div class="result-stat">
-          <div class="result-stat-val" id="finalBest">0</div>
-          <div class="result-stat-lbl">Best Score</div>
-        </div>
-        <div class="result-stat">
-          <div class="result-stat-val" id="finalCombo">×1</div>
-          <div class="result-stat-lbl">Best Combo</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- HOW TO PLAY (shown before game starts) -->
-    <div class="how-to" id="howTo">
-      <div class="how-to-title">📋 How to Play</div>
-      <ul>
-        <li>Colored beds pop up randomly across the grid</li>
-        <li>Tap/click them before they disappear to score points</li>
-        <li>Hit multiple beds in quick succession to build your combo multiplier</li>
-        <li>Beds get faster as time runs out — stay sharp!</li>
-      </ul>
-      <div class="bed-legend">
-        <div class="legend-item"><div class="legend-dot ld-medicaid"></div>Medicaid</div>
-        <div class="legend-item"><div class="legend-dot ld-medicare"></div>Medicare</div>
-        <div class="legend-item"><div class="legend-dot ld-private"></div>Private Pay</div>
-        <div class="legend-item"><div class="legend-dot ld-combo"></div>Multi-Payer</div>
-      </div>
-    </div>
-
-  </div><!-- /game-card -->
-</div><!-- /game-wrap -->
-
-<script>
-/* ══════════════════════
-   PEP FLOW FIELD BG
-══════════════════════ */
-(function(){
-  var c=document.getElementById('bgCanvas');
-  var ctx=c.getContext('2d');
-  var W,H,pts=[],mouse={x:-1e4,y:-1e4};
-  var PAL=[[139,197,63],[24,87,147],[13,74,138],[111,160,48],[58,127,193],[93,168,50]];
-  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}
-  function mkPt(){
-    var col=PAL[Math.floor(Math.random()*PAL.length)];
-    return{x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,
-      r:col[0],g:col[1],b:col[2],age:0,life:Math.random()*200+100};
-  }
-  for(var i=0;i<500;i++)pts.push(mkPt());
-  window.addEventListener('resize',resize);
-  window.addEventListener('mousemove',function(e){mouse.x=e.clientX;mouse.y=e.clientY;});
-  window.addEventListener('mouseleave',function(){mouse.x=-1e4;mouse.y=-1e4;});
-  var t=0;
-  function loop(){
-    requestAnimationFrame(loop);
-    ctx.fillStyle='rgba(255,255,255,0.12)';
-    ctx.fillRect(0,0,W,H);
-    t+=0.003;
-    for(var i=0;i<pts.length;i++){
-      var p=pts[i];
-      var angle=(Math.cos(p.x*0.005)+Math.sin(p.y*0.005))*Math.PI+t;
-      p.vx+=Math.cos(angle)*0.22;p.vy+=Math.sin(angle)*0.22;
-      var dx=mouse.x-p.x,dy=mouse.y-p.y,d=Math.sqrt(dx*dx+dy*dy);
-      if(d<150){var f=(150-d)/150;p.vx-=dx*f*0.05;p.vy-=dy*f*0.05;}
-      p.vx*=0.95;p.vy*=0.95;
-      p.x+=p.vx;p.y+=p.vy;
-      p.age++;
-      if(p.age>p.life){pts[i]=mkPt();continue;}
-      if(p.x<0)p.x=W;if(p.x>W)p.x=0;
-      if(p.y<0)p.y=H;if(p.y>H)p.y=0;
-      var alpha=(1-Math.abs(p.age/p.life-0.5)*2)*0.55;
-      ctx.globalAlpha=alpha;
-      ctx.fillStyle='rgb('+p.r+','+p.g+','+p.b+')';
-      ctx.fillRect(p.x,p.y,1.5,1.5);
-    }
-    ctx.globalAlpha=1;
-  }
-  resize();loop();
-})();
-
-/* ══════════════════════
-   GAME ENGINE
-══════════════════════ */
-(function(){
-
-  var DIFF = {
-    easy:   {spawnMin:1200,spawnMax:2200,lifeMin:2800,lifeMax:4200,gridSize:60},
-    medium: {spawnMin:800, spawnMax:1600,lifeMin:2000,lifeMax:3200,gridSize:60},
-    hard:   {spawnMin:500, spawnMax:1000,lifeMin:1200,lifeMax:2200,gridSize:60}
-  };
-
-  var BED_TYPES = [
-    {cls:'bed-medicaid', label:'Medicaid', emoji:'🛏️'},
-    {cls:'bed-medicare', label:'Medicare', emoji:'🏨'},
-    {cls:'bed-private',  label:'Private',  emoji:'⭐'},
-    {cls:'bed-combo',    label:'Multi-Pay',emoji:'💊'}
-  ];
-
-  var state = {
-    active:false, score:0, timeLeft:60, combo:1, maxCombo:1,
-    comboTimer:null, gameTimer:null, spawnTimer:null,
-    diff:'easy', highScores:{easy:0,medium:0,hard:0}
-  };
-
-  // Try load high scores
-  try{
-    var hs = JSON.parse(sessionStorage.getItem('addieBedsHS')||'{}');
-    state.highScores = Object.assign(state.highScores,hs);
-  }catch(e){}
-
-  var grid = document.getElementById('gameGrid');
-  var scoreVal = document.getElementById('scoreVal');
-  var timerVal = document.getElementById('timerVal');
-  var comboVal = document.getElementById('comboVal');
-  var timerFill= document.getElementById('timerFill');
-  var timerBox = document.getElementById('timerBox');
-  var scoreBox = document.getElementById('scoreBox');
-  var startBtn = document.getElementById('startBtn');
-  var restartBtn=document.getElementById('restartBtn');
-  var gameOverPanel=document.getElementById('gameOverPanel');
-  var howTo = document.getElementById('howTo');
-  var diffRow= document.getElementById('diffRow');
-
-  // Build grid
-  var cells = [];
-  for(var i=0;i<16;i++){
-    var cell = document.createElement('div');
-    cell.className='grid-cell';
-    cell.dataset.idx=i;
-    cell.addEventListener('click',onCellClick);
-    cell.addEventListener('touchstart',function(e){e.preventDefault();onCellClick.call(this,e);},{passive:false});
-    grid.appendChild(cell);
-    cells.push(cell);
-  }
-
-  // Difficulty buttons
-  diffRow.querySelectorAll('.diff-btn').forEach(function(btn){
-    btn.addEventListener('click',function(){
-      if(state.active)return;
-      diffRow.querySelectorAll('.diff-btn').forEach(function(b){b.classList.remove('active');});
-      this.classList.add('active');
-      state.diff = this.dataset.diff;
-    });
-  });
-
-  startBtn.addEventListener('click', startGame);
-  restartBtn.addEventListener('click', startGame);
-
-  function startGame(){
-    state.active=true;
-    state.score=0;
-    state.timeLeft=60;
-    state.combo=1;
-    state.maxCombo=1;
-    clearAllBeds();
-    updateScoreDisplay(false);
-    updateTimerDisplay();
-    updateComboDisplay();
-
-    startBtn.style.display='none';
-    restartBtn.style.display='none';
-    diffRow.querySelectorAll('.diff-btn').forEach(function(b){b.disabled=true;});
-    gameOverPanel.classList.remove('show');
-    howTo.style.display='none';
-
-    // Reset timer bar
-    timerFill.style.width='100%';
-    timerFill.style.transition='none';
-    timerFill.classList.remove('warning');
-    timerBox.classList.remove('urgent');
-
-    // Countdown
-    clearInterval(state.gameTimer);
-    state.gameTimer = setInterval(function(){
-      state.timeLeft--;
-      updateTimerDisplay();
-      var pct = (state.timeLeft/60)*100;
-      timerFill.style.transition='width 0.9s linear';
-      timerFill.style.width = pct+'%';
-      if(state.timeLeft <= 15){
-        timerFill.classList.add('warning');
-        timerBox.classList.add('urgent');
-      }
-      if(state.timeLeft <= 0) endGame();
-    },1000);
-
-    scheduleSpawn();
-  }
-
-  function scheduleSpawn(){
-    if(!state.active) return;
-    clearTimeout(state.spawnTimer);
-    var cfg = DIFF[state.diff];
-    // Progressive difficulty: as time runs out, speed up
-    var urgency = 1 - (state.timeLeft/60)*0.4;
-    var minDelay = cfg.spawnMin * (1 - urgency*0.35);
-    var maxDelay = cfg.spawnMax * (1 - urgency*0.35);
-    var delay = minDelay + Math.random()*(maxDelay-minDelay);
-    state.spawnTimer = setTimeout(function(){
-      spawnBed();
-      scheduleSpawn();
-    }, delay);
-  }
-
-  function spawnBed(){
-    if(!state.active) return;
-    var empty = cells.filter(function(c){return !c.querySelector('.bed');});
-    if(empty.length === 0) return;
-    var cell = empty[Math.floor(Math.random()*empty.length)];
-    var cfg = DIFF[state.diff];
-    var urgency = 1 - (state.timeLeft/60)*0.4;
-    var life = (cfg.lifeMin + Math.random()*(cfg.lifeMax-cfg.lifeMin)) * (1 - urgency*0.3);
-
-    var type = BED_TYPES[Math.floor(Math.random()*BED_TYPES.length)];
-    var bed = document.createElement('div');
-    bed.className = 'bed '+type.cls;
-    bed.innerHTML = '<span>'+type.emoji+'</span><span class="bed-label">'+type.label+'</span>';
-    bed.dataset.scored='0';
-    cell.appendChild(bed);
-
-    // Pulsing urgency: beds flash when about to expire
-    var flashTimeout = setTimeout(function(){
-      if(bed.parentNode) bed.style.opacity='.6';
-    }, life*0.7);
-
-    var removeTimeout = setTimeout(function(){
-      clearTimeout(flashTimeout);
-      if(bed.parentNode && bed.dataset.scored==='0'){
-        bed.classList.add('vanish');
-        setTimeout(function(){if(bed.parentNode)bed.remove();},250);
-      }
-    }, life);
-
-    bed._removeTimeout = removeTimeout;
-    bed._flashTimeout = flashTimeout;
-  }
-
-  function onCellClick(e){
-    if(!state.active) return;
-    var cell = this;
-    var bed = cell.querySelector('.bed');
-    if(!bed || bed.dataset.scored==='1') return;
-    bed.dataset.scored='1';
-    clearTimeout(bed._removeTimeout);
-    clearTimeout(bed._flashTimeout);
-
-    // Score
-    state.score += state.combo;
-    updateScoreDisplay(true);
-
-    // Combo
-    clearTimeout(state.comboTimer);
-    state.combo = Math.min(state.combo+1, 8);
-    if(state.combo > state.maxCombo) state.maxCombo = state.combo;
-    updateComboDisplay();
-    state.comboTimer = setTimeout(function(){
-      state.combo=1;
-      updateComboDisplay();
-    }, 1200);
-
-    // Sound
-    playDing(state.combo);
-
-    // Float label
-    if(state.combo > 1){
-      var float = document.createElement('div');
-      float.className='combo-float';
-      float.textContent = state.combo>1 ? '×'+state.combo+' COMBO!' : '';
-      cell.appendChild(float);
-      setTimeout(function(){if(float.parentNode)float.remove();},700);
-    }
-
-    // Hit animation
-    bed.classList.add('hit');
-    cell.classList.add('flash');
-    setTimeout(function(){
-      if(bed.parentNode)bed.remove();
-      cell.classList.remove('flash');
-    },250);
-  }
-
-  function updateScoreDisplay(pulse){
-    scoreVal.textContent = state.score;
-    if(pulse){
-      scoreBox.classList.add('highlight');
-      setTimeout(function(){scoreBox.classList.remove('highlight');},300);
-    }
-  }
-
-  function updateTimerDisplay(){
-    timerVal.textContent = state.timeLeft;
-  }
-
-  function updateComboDisplay(){
-    comboVal.textContent = '×'+state.combo;
-  }
-
-  function clearAllBeds(){
-    cells.forEach(function(cell){
-      var bed = cell.querySelector('.bed');
-      if(bed){
-        clearTimeout(bed._removeTimeout);
-        clearTimeout(bed._flashTimeout);
-        bed.remove();
-      }
-    });
-  }
-
-  function endGame(){
-    state.active=false;
-    clearInterval(state.gameTimer);
-    clearTimeout(state.spawnTimer);
-    clearTimeout(state.comboTimer);
-    clearAllBeds();
-
-    diffRow.querySelectorAll('.diff-btn').forEach(function(b){b.disabled=false;});
-    restartBtn.style.display='block';
-
-    // High score
-    var isNewHS = state.score > state.highScores[state.diff];
-    if(isNewHS) state.highScores[state.diff]=state.score;
-    try{sessionStorage.setItem('addieBedsHS',JSON.stringify(state.highScores));}catch(e){}
-
-    // Cross-device weekly leaderboard. Fire-and-forget.
-    if(window.BreakroomLeaderboard){
-      window.BreakroomLeaderboard.submit({
-        gameId:'bed_locator',
-        score:state.score,
-        meta:{difficulty:state.diff,maxCombo:state.maxCombo}
-      }).catch(function(e){console.warn('Leaderboard submit failed:',e);});
-    }
-
-    // Results
-    var s = state.score;
-    var grade, title, msg;
-    if(s>=40){grade='🏆';title='Master Bed Locator!';msg='Outstanding! You\'re the hospital discharge coordinator every patient hopes for. Beds cleared, patients placed, readmissions prevented.';}
-    else if(s>=25){grade='⭐';title='Senior Case Manager';msg='Excellent work! Your rapid placement skills keep the ED flowing and patients safe. The care team is lucky to have you.';}
-    else if(s>=15){grade='🎯';title='Skilled Placer';msg='Good hustle! A few more shifts and you\'ll be placing patients in your sleep. The complex cases are no match for your skills.';}
-    else if(s>=8){grade='📋';title='Learning the Ropes';msg='Decent start! Keep practicing — every click represents a real patient getting home sooner.';}
-    else{grade='☕';title='Need More Coffee?';msg='Take a sip and try again. The beds don\'t wait, but neither does your inner case manager!';}
-
-    document.getElementById('resultGrade').textContent=grade;
-    document.getElementById('resultTitle').textContent=title;
-    document.getElementById('resultMsg').textContent=msg;
-    document.getElementById('finalScore').textContent=s;
-    document.getElementById('finalBest').textContent=state.highScores[state.diff];
-    document.getElementById('finalCombo').textContent='×'+state.maxCombo;
-    document.getElementById('highscoreBadge').style.display = isNewHS && s>0 ? 'inline-flex' : 'none';
-
-    gameOverPanel.classList.add('show');
-  }
-
-  /* ── WEB AUDIO DING ── */
-  function playDing(combo){
-    try{
-      var ctx2 = new (window.AudioContext||window.webkitAudioContext)();
-      var osc1=ctx2.createOscillator();
-      var osc2=ctx2.createOscillator();
-      var gain=ctx2.createGain();
-      osc1.connect(gain);osc2.connect(gain);gain.connect(ctx2.destination);
-      // Higher pitch for higher combo
-      var base = 700 + combo*60;
-      osc1.frequency.setValueAtTime(base,ctx2.currentTime);
-      osc2.frequency.setValueAtTime(base*1.5,ctx2.currentTime);
-      gain.gain.setValueAtTime(0,ctx2.currentTime);
-      gain.gain.linearRampToValueAtTime(0.25,ctx2.currentTime+0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001,ctx2.currentTime+0.45);
-      osc1.start(ctx2.currentTime);osc1.stop(ctx2.currentTime+0.45);
-      osc2.start(ctx2.currentTime);osc2.stop(ctx2.currentTime+0.45);
-    }catch(e){}
-  }
-
-})();
-</script>
-<!-- Cross-device weekly leaderboard (Supabase + Anthropic moderation). -->
-<script src="https://timothypoore-blip.github.io/addie-breakroom-games/breakroom-leaderboard.js" defer></script>
-</body>
-</html>
+(function(){var DIFF={easy:[1200,2200,2800,4200],medium:[800,1600,2000,3200],hard:[500,1000,1200,2200]},PAY=[['Medicaid','#dcebc6'],['Medicare','#d9e6f3'],['Private pay','#ffe9a8'],['Any payer','#f7cfc4']];
+var VB=[0,0,150,128],bedBack=P('M8 40V118M8 52H22V100H8Z','#c69a6b')+P('M22 70H140V98H22Z','#fff')+P('M26 58H58V74H26Z','#dff0ff'),bedFront=P('M56 74Q100 66 141 74V100Q100 106 56 100Z','#8fb7d6')+pen(S1,'M16 100V122M136 100V122M10 100H142',{w:1.8});
+function who(r,x){return '<g transform="translate(6,-6) scale(.5)">'+inner(r)+'</g>'}
+var DOOR=uri(P('M50 12H102V122H50Z','#d9c3a5')+P('M60 24H78V60H60Z','#dff0ff')+P(ell(93,72,4,4),'#ffd34d')+pen(S1,'M40 122H112'),VB);
+var IMG={open:uri(bedBack+bedFront,VB),hit:uri(bedBack+who('patient')+bedFront,VB,pose('mg','bu','bed'))};['family','liaison','payer','payer2'].forEach(function(r){IMG[r]=uri(bedBack+who(r)+bedFront+txt(112,38,'zzz',22),VB,pose('mn','bn','zzz'))});
+var act=Host($('host'),'cm','admin'),g=$('grid'),C=[],on=false,score,left,combo,mx,ct,gt,st,d='easy',best={easy:0,medium:0,hard:0};act('idle','Three patients are waiting. No pressure.');
+for(var i=0;i<16;i++){var b=document.createElement('button');b.className='c';b.setAttribute('aria-label','Room '+(i+1)+', no bed');b.addEventListener('pointerdown',tap);b.addEventListener('click',function(e){if(!e.detail)tap.call(this,e)});g.appendChild(b);C.push(b)}C.forEach(function(c){set(c)});
+function set(c,k,h){clearTimeout(c.t);clearTimeout(c.u);c.k=k;c.className='c '+(k||'');c.innerHTML=h||'<img class="dr" alt="" src="'+DOOR+'">';c.setAttribute('aria-label','Room '+(C.indexOf(c)+1)+(k==='open'?', open bed':k==='gone'?', taken':', no bed'))}
+function hud(){$('sc').textContent=score;$('tm').textContent=left;$('cb').textContent='+'+combo;$('bar').style.width=left/60*100+'%';$('tb').className=left<=15?'late':''}
+function start(){on=true;score=0;left=60;combo=mx=1;C.forEach(function(c){set(c)});$('ov').hidden=true;hud();act('happy','Go! Check every room.');clearInterval(gt);gt=setInterval(function(){left--;hud();if(left===15)act('yell','Fifteen seconds! The ED is calling!');if(left<=0)end()},1000);spawn()}
+function spawn(){clearTimeout(st);var q=DIFF[d],u=1-left/60*.4,m=1-u*.35;st=setTimeout(function(){if(!on)return;var e=C.filter(function(c){return !c.k});if(e.length){var c=pick(e),p=pick(PAY),u=1-left/60*.4,life=(q[2]+Math.random()*(q[3]-q[2]))*(1-u*.3);set(c,'open','<span class="sg" style="background:'+p[1]+'">'+p[0]+'</span><img alt="" src="'+IMG.open+'">');c.u=setTimeout(function(){c.classList.add('soon')},life*.6);c.t=setTimeout(function(){set(c,'gone','<span class="sg">Taken</span><img alt="" src="'+IMG[pick(['family','liaison','payer','payer2'])]+'">');c.t=setTimeout(function(){set(c)},1000)},life)}spawn()},(q[0]+Math.random()*(q[1]-q[0]))*m)}
+function tap(e){if(!on||this.k!=='open')return;if(e.cancelable)e.preventDefault();var c=this,w=combo;score+=combo;combo=Math.min(8,combo+1);mx=Math.max(mx,combo);clearTimeout(ct);ct=setTimeout(function(){combo=1;hud()},1200);hud();tone(500+w*70,760+w*70,170,'triangle');set(c,'hit','<span class="pt">+'+w+'</span><img alt="" src="'+IMG.hit+'">');c.t=setTimeout(function(){set(c)},900);
+if(w===4)act('dance','Four in a row! Who ARE you?');else if(w===8)act('devil','Unnatural speed!');else if(score===1)act('happy','One placed. He loves it.')}
+function end(){on=false;clearInterval(gt);clearTimeout(st);clearTimeout(ct);C.forEach(function(c){set(c)});var nb=score>best[d];best[d]=Math.max(best[d],score);
+if(window.BreakroomLeaderboard)window.BreakroomLeaderboard.submit({gameId:'bed_locator',score:score,meta:{difficulty:d,maxCombo:mx}}).catch(function(e){console.warn('Leaderboard submit failed:',e)});
+var r=score>=40?['Master bed locator','You found beds nobody else knew existed.','dance','They’re naming the discharge lounge after you!']:score>=25?['Senior case manager','The ED just sent you a fruit basket.','dance','Lunch! You earned lunch!']:score>=15?['Skilled placer','A few more shifts and you’ll do this in your sleep.','happy','Good hustle.']:score>=8?['Learning the ropes','Tap beds back to back to score more for each one.','happy','Decent start!']:['Need more coffee?','The beds don’t wait. Take a sip and try again.','faint','We’ll... keep calling.'];
+$('oh').textContent=r[0];$('op').textContent=r[1];$('os').textContent='Score '+score+(nb&&score?'  •  New best':'  •  Best '+best[d])+'  •  Top bed worth '+mx;$('go').textContent='Look again';act(r[2],r[3],1);SFX[score>=15?'win':'lose']();setTimeout(function(){$('ov').hidden=false},700)}
+$('df').onclick=function(e){var b=e.target.closest('button');if(!b)return;d=b.dataset.d;[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b)})};$('go').onclick=start})();
+</script><script src="https://timothypoore-blip.github.io/addie-breakroom-games/breakroom-leaderboard.js" defer></script></body></html>

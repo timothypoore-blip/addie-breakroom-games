@@ -1,711 +1,200 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Magic 8 Ball ICD-10 Oracle — Addie Break Room</title>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
-<style>
-:root{
-  --navy:#081829;
-  --blue:#185793;
-  --green:#8BC53F;
-  --green-dark:#6fa030;
-  --white:#ffffff;
-  --gray-50:#f8fafc;
-  --gray-100:#f1f5f9;
-  --gray-200:#e2e8f0;
-  --gray-400:#94a3b8;
-  --gray-600:#475569;
-}
-*{box-sizing:border-box;margin:0;padding:0;}
-html,body{height:100%;}
-body{
-  font-family:'Poppins',sans-serif;
-  background:#fff;
-  min-height:100vh;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  overflow-x:hidden;
-  position:relative;
-  color:var(--navy);
-}
-
-/* ── FLOW FIELD BG ── */
-#bgCanvas{
-  position:fixed;inset:0;
-  width:100%;height:100%;
-  z-index:0;pointer-events:none;
-}
-
-/* ── LAYOUT ── */
-.page{
-  position:relative;z-index:1;
-  width:100%;max-width:560px;
-  padding:24px 20px 40px;
-  display:flex;flex-direction:column;
-  align-items:center;
-  gap:0;
-}
-
-/* ── HEADER ── */
-.header{text-align:center;margin-bottom:20px;}
-.addie-badge{
-  display:inline-flex;align-items:center;gap:8px;
-  background:rgba(255,255,255,0.9);
-  border:1px solid var(--gray-200);
-  border-radius:100px;padding:5px 14px 5px 8px;
-  margin-bottom:14px;
-  box-shadow:0 2px 10px rgba(8,24,41,0.06);
-}
-.badge-mark{
-  width:26px;height:26px;
-  background:linear-gradient(135deg,var(--blue),var(--green));
-  border-radius:7px;display:flex;align-items:center;justify-content:center;
-  font-weight:800;font-size:12px;color:#fff;
-}
-.badge-text{font-size:0.75rem;font-weight:600;color:var(--navy);}
-.badge-text span{color:var(--green-dark);}
-h1{
-  font-size:clamp(1.8rem,6vw,2.6rem);
-  font-weight:900;color:var(--navy);line-height:1.05;margin-bottom:4px;
-}
-h1 em{color:var(--green);font-style:normal;}
-.header-sub{font-size:0.88rem;color:var(--gray-400);margin-bottom:0;}
-
-/* ── QUESTION BOX ── */
-.question-wrap{
-  width:100%;margin-bottom:20px;
-  background:rgba(255,255,255,0.96);
-  border:1px solid var(--gray-200);
-  border-radius:16px;padding:16px;
-  box-shadow:0 2px 12px rgba(8,24,41,0.06);
-}
-.question-label{
-  font-size:0.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
-  color:var(--gray-400);margin-bottom:8px;
-}
-.question-row{display:flex;gap:8px;}
-#questionInput{
-  flex:1;background:#fff;
-  border:1.5px solid var(--gray-200);
-  border-radius:10px;padding:10px 14px;
-  color:var(--navy);font-family:'Poppins',sans-serif;font-size:0.88rem;
-  outline:none;transition:border-color .2s;
-}
-#questionInput::placeholder{color:var(--gray-400);}
-#questionInput:focus{border-color:rgba(139,197,63,0.6);}
-.ask-btn{
-  background:var(--green);color:var(--navy);
-  border:none;border-radius:10px;padding:10px 18px;
-  font-family:'Poppins',sans-serif;font-size:0.85rem;font-weight:700;
-  cursor:pointer;transition:all .2s;white-space:nowrap;
-}
-.ask-btn:hover{background:var(--green-dark);color:#fff;}
-.question-display{
-  display:none;margin-top:10px;
-  font-size:0.88rem;color:var(--gray-600);
-  font-style:italic;line-height:1.5;
-}
-.question-display strong{color:var(--green-dark);font-style:normal;}
-
-/* ── THE BALL ── */
-.ball-wrap{
-  margin:4px 0 20px;
-  display:flex;align-items:center;justify-content:center;
-}
-.ball{
-  width:clamp(220px,55vw,300px);
-  height:clamp(220px,55vw,300px);
-  border-radius:50%;
-  background:radial-gradient(circle at 32% 28%, #1e1e1e, #000000 70%);
-  box-shadow:
-    0 24px 60px rgba(0,0,0,0.7),
-    0 0 0 2px rgba(255,255,255,0.04),
-    inset 0 2px 4px rgba(255,255,255,0.08),
-    inset 0 -4px 8px rgba(0,0,0,0.6);
-  position:relative;cursor:pointer;
-  transition:transform .15s,box-shadow .3s;
-  user-select:none;-webkit-tap-highlight-color:transparent;
-}
-.ball:hover{
-  transform:scale(1.03);
-  box-shadow:
-    0 28px 70px rgba(0,0,0,0.8),
-    0 0 40px rgba(139,197,63,0.12),
-    0 0 0 2px rgba(255,255,255,0.06),
-    inset 0 2px 4px rgba(255,255,255,0.1),
-    inset 0 -4px 8px rgba(0,0,0,0.6);
-}
-.ball:active{transform:scale(0.97);}
-.ball.shaking{animation:shake .5s ease-in-out 0s 3;}
-@keyframes shake{
-  0%,100%{transform:rotate(0deg) translateX(0);}
-  20%{transform:rotate(-6deg) translateX(-8px);}
-  40%{transform:rotate(6deg) translateX(8px);}
-  60%{transform:rotate(-4deg) translateX(-6px);}
-  80%{transform:rotate(4deg) translateX(6px);}
-}
-
-/* Ball highlight (gloss) */
-.ball-gloss{
-  position:absolute;top:14%;left:22%;
-  width:36%;height:44%;
-  background:radial-gradient(ellipse at 40% 30%, rgba(255,255,255,0.22) 0%, transparent 70%);
-  border-radius:50%;
-  transform:rotate(-20deg);
-  pointer-events:none;
-}
-
-/* The "8" number */
-.ball-eight{
-  position:absolute;top:10%;left:50%;
-  transform:translateX(-50%);
-  font-size:clamp(1.6rem,5vw,2.2rem);
-  font-weight:900;color:rgba(255,255,255,0.12);
-  letter-spacing:-.02em;
-  pointer-events:none;
-  user-select:none;
-}
-
-/* Answer window */
-.answer-window{
-  position:absolute;
-  bottom:22%;left:50%;
-  transform:translateX(-50%);
-  width:58%;
-  aspect-ratio:1.5;
-  background:radial-gradient(ellipse at center, #0d1f3a 0%, #040d1a 100%);
-  border-radius:50%;
-  border:2.5px solid rgba(255,255,255,0.08);
-  box-shadow:inset 0 0 24px rgba(0,0,0,0.9), 0 0 12px rgba(0,0,0,0.5);
-  display:flex;align-items:center;justify-content:center;
-  overflow:hidden;
-  pointer-events:none;
-}
-.answer-idle{
-  font-size:clamp(0.7rem,2vw,0.9rem);
-  color:rgba(139,197,63,0.6);
-  font-style:italic;font-weight:500;
-  text-align:center;
-  transition:opacity .3s;
-  padding:8px;
-}
-.answer-result{
-  display:none;
-  flex-direction:column;
-  align-items:center;justify-content:center;
-  padding:8px 10px;
-  text-align:center;
-  animation:fadeInUp .5s ease-out forwards;
-  width:100%;
-}
-@keyframes fadeInUp{
-  from{opacity:0;transform:translateY(12px);}
-  to{opacity:1;transform:translateY(0);}
-}
-.answer-code{
-  font-size:clamp(0.55rem,1.4vw,0.72rem);
-  font-weight:700;color:var(--green);
-  letter-spacing:.04em;margin-bottom:2px;
-  line-height:1.2;
-}
-.answer-desc{
-  font-size:clamp(0.48rem,1.2vw,0.62rem);
-  color:rgba(255,255,255,0.85);
-  line-height:1.3;font-weight:400;
-}
-.loading-dots{
-  display:none;gap:6px;align-items:center;justify-content:center;
-  padding:8px;
-}
-.dot{
-  width:7px;height:7px;
-  background:var(--green);border-radius:50%;
-  animation:dotPulse 1.2s infinite ease-in-out;
-}
-.dot:nth-child(2){animation-delay:.25s;}
-.dot:nth-child(3){animation-delay:.5s;}
-@keyframes dotPulse{
-  0%,80%,100%{opacity:.2;transform:scale(.7);}
-  40%{opacity:1;transform:scale(1);}
-}
-
-/* ── HINT TEXT ── */
-.tap-hint{
-  font-size:0.78rem;color:var(--gray-400);
-  text-align:center;margin-bottom:16px;
-  transition:opacity .4s;
-}
-
-/* ── RESULT CARD ── */
-.result-card{
-  width:100%;
-  background:rgba(255,255,255,0.96);
-  border:1px solid var(--gray-200);
-  border-radius:16px;padding:18px 20px;
-  display:none;
-  animation:slideIn .4s ease-out;
-  box-shadow:0 2px 12px rgba(8,24,41,0.06);
-}
-.result-card.show{display:block;}
-@keyframes slideIn{
-  from{opacity:0;transform:translateY(10px);}
-  to{opacity:1;transform:translateY(0);}
-}
-.result-card-label{
-  font-size:0.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
-  color:var(--gray-400);margin-bottom:8px;
-}
-.result-question{
-  font-size:0.85rem;color:var(--gray-600);
-  font-style:italic;margin-bottom:10px;line-height:1.4;
-  border-left:2px solid var(--green);padding-left:10px;
-}
-.result-icd{
-  font-size:0.78rem;font-weight:700;color:var(--green-dark);
-  letter-spacing:.05em;margin-bottom:2px;
-}
-.result-desc{
-  font-size:0.9rem;font-weight:600;color:var(--navy);
-  margin-bottom:10px;line-height:1.4;
-}
-.result-wisdom{
-  font-size:0.78rem;color:var(--gray-400);
-  font-style:italic;line-height:1.5;
-  border-top:1px solid var(--gray-200);
-  padding-top:8px;
-}
-.copy-btn{
-  display:inline-flex;align-items:center;gap:5px;
-  background:rgba(139,197,63,0.15);border:1px solid rgba(139,197,63,0.3);
-  border-radius:100px;padding:5px 12px;
-  font-size:0.72rem;font-weight:600;color:var(--green);
-  cursor:pointer;border-style:solid;font-family:'Poppins',sans-serif;
-  transition:all .2s;margin-top:8px;
-}
-.copy-btn:hover{background:rgba(139,197,63,0.25);}
-
-/* ── HISTORY PANEL ── */
-.history-wrap{
-  width:100%;margin-top:8px;
-}
-.history-label{
-  font-size:0.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
-  color:var(--gray-400);margin-bottom:8px;display:flex;align-items:center;gap:6px;
-}
-.history-list{
-  display:flex;flex-direction:column;gap:6px;
-  max-height:200px;overflow-y:auto;
-}
-.history-item{
-  background:var(--gray-50);
-  border:1px solid var(--gray-200);
-  border-radius:10px;padding:9px 12px;
-  display:flex;align-items:flex-start;gap:10px;
-  font-size:0.78rem;animation:fadeIn .3s ease-out;
-}
-@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
-.history-num{
-  background:rgba(139,197,63,0.15);color:var(--green);
-  width:20px;height:20px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;
-  font-size:0.65rem;font-weight:700;flex-shrink:0;margin-top:1px;
-}
-.history-text{line-height:1.4;}
-.history-code{font-weight:700;color:var(--green);font-size:0.72rem;display:block;}
-.history-desc{color:var(--navy);}
-.history-empty{
-  font-size:0.8rem;color:var(--gray-400);
-  text-align:center;padding:16px;font-style:italic;
-}
-
-/* ── DISCLAIMER ── */
-.disclaimer{
-  margin-top:20px;
-  font-size:0.72rem;color:var(--gray-400);
-  text-align:center;font-style:italic;max-width:380px;line-height:1.5;
-}
-
-/* ── SCROLL ── */
-.history-list::-webkit-scrollbar{width:4px;}
-.history-list::-webkit-scrollbar-track{background:transparent;}
-.history-list::-webkit-scrollbar-thumb{background:var(--gray-200);border-radius:2px;}
-
-@media(max-width:400px){
-  .question-row{flex-direction:column;}
-  .result-desc{font-size:0.82rem;}
-}
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>:root{--ink:#33353a;--navy:#081829;--green:#4f7a1c;--lime:#dcebc6;--sky:#d9e6f3;--blue:#185793;--red:#b0321b;--sun:#ffe9a8;--sk:255px 14px 225px 14px/14px 225px 14px 255px}
+*{box-sizing:border-box;margin:0}body{font-family:Poppins,sans-serif;color:var(--navy);background:#fff;padding:12px 10px 22px}[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto}h1{font-size:clamp(24px,5vw,34px);font-weight:800;text-align:center;line-height:1.15}h1 b{color:var(--green)}.sub{text-align:center;color:#475569;font-size:15px;margin:2px 0 8px}.meta{text-align:center;font-size:13px;font-weight:600;color:#475569}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.go{background:var(--green);color:#fff;border:0;border-radius:99px;padding:10px 28px;font-size:17px;font-weight:700;min-height:46px}
+.pill{background:#fff;border:2px solid var(--ink);border-radius:var(--sk);font-weight:600;font-size:15px;min-height:44px;padding:6px 16px}.pill.on,.pill[aria-pressed=true]{background:var(--lime)}.pill:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+.hud{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-bottom:8px}.hud div{border:2px solid var(--ink);border-radius:var(--sk);padding:3px 6px;text-align:center;font-size:12px;font-weight:600;color:#475569}.hud b{display:block;font-size:20px;line-height:1.25;color:var(--navy)}.hud .late{background:#fdecea}.hud .late b{color:var(--red)}
+.paper{position:relative;border:2.5px solid var(--ink);border-radius:14px;background:#fbfaf6;padding:8px}
+.over{position:absolute;left:0;right:0;top:0;min-height:100%;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:rgba(251,250,246,.97);text-align:center;padding:12px 14px;border-radius:11px}.over h2,.end h2{font-size:clamp(20px,4.6vw,26px);font-weight:800;line-height:1.2}.over p,.end p{font-size:15px;line-height:1.4;color:#334155;max-width:440px}.over img,.end img{width:92px}
+.end{border:2.5px solid var(--ink);border-radius:14px;background:#fbfaf6;text-align:center;padding:14px;margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:8px}.end .big{font-size:26px;font-weight:800;letter-spacing:.08em;color:var(--green)}.end .n{font-weight:700;color:var(--navy)}.end .sq{font-size:22px;line-height:1.25}
+.snd{display:block;margin:8px auto 0;background:none;border:0;color:var(--blue);font-size:14px;font-weight:600;text-decoration:underline;min-height:36px}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:99px;padding:8px 18px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;white-space:nowrap}.toast.show{opacity:1}
+/* The two hosts and what they say */
+.host{display:flex;align-items:flex-end;gap:2px;height:104px;margin:0 0 8px;position:relative}.host img{width:80px;height:98px;flex:none;transform-origin:50% 92%}.host .bub{align-self:center;margin-left:12px;border:2px solid var(--ink);border-radius:16px;background:#fff;padding:8px 12px;font-weight:600;font-size:15px;line-height:1.3;position:relative;max-width:300px}.host .bub:before{content:'';position:absolute;left:-9px;top:50%;width:13px;height:13px;background:#fff;border:solid var(--ink);border-width:0 0 2px 2px;transform:translateY(-50%) rotate(45deg)}
+@media(max-width:480px){.host{height:88px}.host img{width:66px;height:82px}.host .bub{font-size:14px;padding:6px 10px;margin-left:10px}}
+.hop img{animation:hop 1s ease-in-out 2}.hop img+img{animation-delay:.25s}@keyframes hop{0%,100%{transform:none}25%{transform:scale(1.06,.9)}55%{transform:translateY(-16px)}}
+.dance img{animation:dance 1.5s ease-in-out 3}.dance img+img{animation-direction:reverse}@keyframes dance{0%,100%{transform:none}20%{transform:rotate(-16deg) translateY(-8px)}45%{transform:rotate(16deg)}70%{transform:translateY(-14px) rotate(180deg)}85%{transform:translateY(-14px) rotate(360deg)}}
+.sag img{animation:sag 1.8s ease-in-out}@keyframes sag{0%,100%{transform:none}40%,70%{transform:scale(1.07,.86)}}
+.fight img{animation:fL 1.1s ease-in-out 3}.fight img+img{animation-name:fR}@keyframes fL{0%,100%{transform:none}50%{transform:translateX(8px) rotate(11deg)}}@keyframes fR{0%,100%{transform:none}50%{transform:translateX(-8px) rotate(-11deg)}}
+.faint img{animation:faint 1.6s ease-in forwards}.faint img+img{animation:sag 1.8s ease-in-out .8s}@keyframes faint{0%{transform:none}35%{transform:rotate(9deg)}55%{transform:rotate(-6deg)}100%{transform:rotate(-84deg) translate(14px,-10px)}}
+.loom img{animation:loom 1.4s ease-in-out 3 alternate}@keyframes loom{0%{transform:none}100%{transform:scale(1.14)}}.loom:before{content:'';position:absolute;left:0;bottom:0;width:150px;height:74px;z-index:-1;background:linear-gradient(#ffe08a,#f39a1f 55%,#e2571e);clip-path:polygon(0 100%,3% 40%,10% 66%,17% 8%,26% 60%,34% 22%,42% 64%,52% 0,60% 58%,69% 18%,78% 62%,87% 10%,94% 56%,100% 34%,100% 100%);animation:flick .9s ease-in-out infinite alternate;transform-origin:50% 100%}@keyframes flick{to{transform:scaleY(1.2) skewX(4deg)}}
+.swap img{animation:swL 2.4s ease-in-out}.swap img+img{animation-name:swR}@keyframes swL{0%,100%{transform:none}35%,65%{transform:translateX(82px)}50%{transform:translateX(82px) rotate(360deg)}}@keyframes swR{0%,100%{transform:none}35%,65%{transform:translateX(-82px)}50%{transform:translateX(-82px) rotate(-360deg)}}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style>
-</head>
-<body>
+<style>
+.ask{display:flex;gap:8px;margin-bottom:8px}.ask input{flex:1;min-width:0;border:2px solid var(--ink);border-radius:var(--sk);padding:8px 12px;font-size:16px;min-height:46px}
+#sc{height:290px;overflow:hidden;padding:0}#ball{position:absolute;right:3%;bottom:14px;width:216px;height:216px;background:none;border:0;padding:0;transform-origin:50% 90%}#ball img{width:100%;height:100%;display:block}#win{position:absolute;left:21%;top:35%;width:58%;height:38%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;line-height:1.15;text-align:center}
+#pt{position:absolute;left:1%;bottom:6px;width:126px;transform-origin:50% 95%}#dd{position:absolute;width:104px;left:-8px;bottom:128px;opacity:0;z-index:4}#say{position:absolute;left:10px;top:10px;max-width:60%;border:2px solid var(--ink);border-radius:14px;background:#fff;padding:5px 11px;font-weight:600;font-size:15px;line-height:1.25;z-index:5}
+@media(max-width:480px){#ball{width:178px;height:178px;right:1%}#pt{width:112px}#win{font-size:13.5px}#dd{width:88px;bottom:112px;left:-6px}}
+.shk{animation:shk .5s ease-in-out 4}@keyframes shk{0%,100%{transform:none}25%{transform:rotate(-9deg) translateX(-7px)}75%{transform:rotate(9deg) translateX(7px)}}
+.fly{animation:fly 1.5s ease-in forwards}@keyframes fly{0%{opacity:1;transform:translate(420px,-120px) rotate(200deg)}85%{opacity:1;transform:translate(34px,-26px) rotate(0)}100%{opacity:1;transform:translate(20px,-12px)}}
+.bonk{animation:bonk 1.8s ease-in-out}@keyframes bonk{0%,100%{transform:none}18%{transform:rotate(-24deg) translateX(-10px)}45%{transform:rotate(12deg) scale(1.04,.9)}70%{transform:rotate(-6deg)}}
+#card h2{font-size:20px;line-height:1.25}#hist{list-style:none;padding:0;font-size:14px}#hist li{border-top:1.5px dashed #b9bec6;padding:7px 2px;line-height:1.35}#hist b{color:var(--green)}#hist i{display:block;color:#475569}.fine{font-size:13px;color:#475569;text-align:center;margin-top:10px;line-height:1.4}
+</style></head><body><div class="wrap"><h1>Magic <b>8 Ball</b></h1><p class="sub">Ask anything. Get a real diagnosis code.</p>
+<div class="ask"><input id="q" maxlength="120" aria-label="Your question" placeholder="Will my prior auth get approved?"><button class="go" id="go">Ask</button></div>
+<div class="paper" id="sc"><div id="say">Go ahead. Ask it something.</div><img id="pt" alt=""><img id="dd" alt=""><button id="ball" aria-label="Shake the ball"><img alt="" id="bi"><span id="win">Tap me</span></button></div>
+<div class="end" id="card" hidden aria-live="polite"><p id="cq"></p><p class="big" id="cc"></p><h2 id="cd"></h2><p id="cw"></p><button class="pill" id="cp">Copy this answer</button></div>
+<div id="hw" hidden><h2 style="font-size:17px;margin:14px 0 4px">Your last answers</h2><ul id="hist"></ul></div>
+<p class="fine">Just for fun, not for coding or billing. Code names checked against the National Library of Medicine’s ICD-10-CM list on December 31, 2026.</p></div>
+<script>var NS='http://www.w3.org/2000/svg',$=function(i){return document.getElementById(i)};
+var uid=0,seed=7;
+function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+var ST={
+A:{hy:56,rx:33,ry:33,sy:92,sw:24,ww:27,by:158,hip:11,leg:66,lw:8,ua:30,la:28,aw:7,pass:2,w:2.5,j:.9,hatch:0,eye:'dot'},
+B:{hy:40,rx:20,ry:25,sy:72,sw:31,ww:22,by:146,hip:12,leg:98,lw:11,ua:38,la:36,aw:8,pass:3,w:1.25,j:1.1,hatch:1,eye:'real'},
+C:{hy:80,rx:55,ry:52,sy:133,sw:20,ww:24,by:188,hip:10,leg:44,lw:8,ua:24,la:24,aw:7,pass:2,w:2,j:.9,hatch:1,eye:'big'}};
+var COL={doc:{hair:'#2b2320',skin:'#9a6a47',top:'#dfe8f2',leg:'#185793'},cm:{hair:'#8a4b22',skin:'#e8b48c',top:'#6fa03a',leg:'#3f4d63'},family:{hair:'#9a9a9a',skin:'#e3a583',top:'#b0432f',leg:'#8b7355'},liaison:{hair:'#3a2a1c',skin:'#c98f63',top:'#185793',leg:'#2f3a4a'}};
+function sample(d,step){return d.split(/(?=M)/).filter(function(s){return s.trim()}).map(function(s){var p=document.createElementNS(NS,'path');p.setAttribute('d',s);var L=p.getTotalLength(),n=Math.max(2,Math.ceil(L/step)),o=[];for(var i=0;i<=n;i++){var q=p.getPointAtLength(L*i/n);o.push([q.x,q.y])}o.L=L;return o})}
+function pen(S,d,o){o=o||{};var out='',subs=sample(d,6),np=o.pass||S.pass;for(var k=0;k<np;k++){var a=rnd()*6,b=rnd()*6,D='';subs.forEach(function(P){var j=Math.min(S.j,P.L/28)*(k?1.25:.7);D+='M'+P.map(function(p){return (p[0]+j*Math.sin(p[1]*.09+a+p[0]*.05)).toFixed(1)+' '+(p[1]+j*Math.sin(p[0]*.1+b+p[1]*.04)).toFixed(1)}).join('L')});
+out+='<path d="'+D+'" fill="none" stroke="'+(o.c||'#33353a')+'" stroke-width="'+((o.w||1)*S.w*(k?.7:1)).toFixed(2)+'" stroke-linecap="round" stroke-linejoin="round" opacity="'+(k?.5:.9)+'"/>'}return out}
+function paper(d,f){return '<path d="'+d+'" fill="'+(f||'#fff')+'"/>'}
+// Pencil shading: strokes laid across a shape, clipped to it
+function shade(S,d,gap,op,c,w,ang){var id='c'+(++uid),b=[1e9,1e9,-1e9,-1e9];sample(d,8).forEach(function(P){P.forEach(function(p){b=[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])]})});var h=b[3]-b[1],s=(ang==null?.7:ang),D='';for(var x=b[0]-Math.abs(h*s);x<b[2]+Math.abs(h*s);x+=gap*(.75+rnd()*.5)){var r=rnd()*3-1.5;D+='M'+(x+r).toFixed(1)+' '+(b[3]+2)+'Q'+(x+h*s/2+2).toFixed(1)+' '+((b[1]+b[3])/2).toFixed(1)+' '+(x+h*s-r).toFixed(1)+' '+(b[1]-2)}
+return '<clipPath id="'+id+'"><path d="'+d+'"/></clipPath><path clip-path="url(#'+id+')" d="'+D+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" opacity="'+op+'"/>'}
+function tint(S,d,c){return '<g class="tint">'+shade(S,d,3.1,.62,c,3,.55)+'</g>'}
+function tube(p,q,r,w0,w1){var A=[],B=[];for(var i=0;i<=8;i++){var t=i/8,u=1-t,x=u*u*p[0]+2*u*t*q[0]+t*t*r[0],y=u*u*p[1]+2*u*t*q[1]+t*t*r[1],dx=2*u*(q[0]-p[0])+2*t*(r[0]-q[0]),dy=2*u*(q[1]-p[1])+2*t*(r[1]-q[1]),l=Math.hypot(dx,dy)||1,w=w0+(w1-w0)*t;A.push([x-dy/l*w,y+dx/l*w]);B.unshift([x+dy/l*w,y-dx/l*w])}return 'M'+A.concat(B).map(function(z){return z[0].toFixed(1)+' '+z[1].toFixed(1)}).join('L')+'Z'}
+function ell(x,y,a,b){return 'M'+(x-a)+' '+y+'a'+a+' '+b+' 0 1 1 '+2*a+' 0a'+a+' '+b+' 0 1 1 '+(-2*a)+' 0Z'}
+// Big-head pencil characters built in moving parts: body, head, pupils, brows, mouths, arms, legs, plus devil extras.
+COL.payer={hair:'#a5532a',skin:'#f0c3a0',top:'#2a9d98',leg:'#2a7d7a'};COL.payer2={hair:'#d9a93f',skin:'#e8b995',top:'#7a5aa6',leg:'#4a4a55'};
+COL.admin={hair:'#4a4d54',skin:'#e3b08c',top:'#3f4d63',leg:'#2b2f3a'};COL.patient={hair:'#b9b9b9',skin:'#e8b995',top:'#a9d3ea',leg:'#a9d3ea'};var RIG={},FL='';
+function rig(role){if(RIG[role])return RIG[role];seed=101+role.length*37+role.charCodeAt(0);
+var S=ST.C,C=COL[role],G='#4a4d54',cx=100,hx=100,hy=S.hy,H=function(s){var i=0;return s.replace(/-?\d*\.?\d+/g,function(m){return (i++%2?hy+m*S.ry:hx+m*S.rx).toFixed(1)+' '})};
+function T(d,c){return shade(S,d,3.1,.62,c,3,.55)}
+function part(d,c,g){return paper(d)+(c?T(d,c):'')+(g?shade(S,d,g[0],g[1],G,1):'')+pen(S,d)}
+var o='<svg viewBox="-12 -20 224 272" aria-hidden="true"><g class="bod">';
+// tail, only shown for devils
+o+='<g class="dv">'+pen(S,'M112 184C150 196 168 176 160 158C156 146 170 140 176 146',{c:'#8f1f12',w:1.6})+part('M172 150L190 134L186 156Z','#d22f1c')+'</g>';
+['L','R'].forEach(function(k,i){var s=i?1:-1,p=[cx+s*S.hip,S.by-6],r=[p[0]+s*4,p[1]+S.leg],f='M'+(r[0]-s*8)+' '+(r[1]-3)+'C'+(r[0]-s*8)+' '+(r[1]+9)+' '+(r[0]+s*18)+' '+(r[1]+10)+' '+(r[0]+s*18)+' '+(r[1]+5)+'C'+(r[0]+s*16)+' '+(r[1]-1)+' '+(r[0]+s*8)+' '+(r[1]-2)+' '+(r[0]+s*6)+' '+(r[1]-4)+'Z';
+o+='<g class="l'+k+'">'+part(tube(p,[p[0]+s*2,p[1]+S.leg*.5],r,S.lw,S.lw*.8),C.leg,[4.5,.4])+paper(f)+shade(S,f,1.8,.8,'#33353a',1.3,.5)+pen(S,f)+'</g>'});
+var sy=S.sy,by=S.by+(role==='doc'?12:0),sw=S.sw,ww=S.ww+(role==='doc'?3:0),m=sy+(S.by-sy)*.5,v=sw*.42;
+o+=part('M'+(cx-sw*.45)+' '+sy+'C'+(cx-sw*.9)+' '+(sy+1)+' '+(cx-sw)+' '+(sy+6)+' '+(cx-sw)+' '+(sy+16)+'L'+(cx-ww)+' '+by+'Q'+cx+' '+(by+5)+' '+(cx+ww)+' '+by+'L'+(cx+sw)+' '+(sy+16)+'C'+(cx+sw)+' '+(sy+6)+' '+(cx+sw*.9)+' '+(sy+1)+' '+(cx+sw*.45)+' '+sy+'Q'+cx+' '+(sy+4)+' '+(cx-sw*.45)+' '+sy+'Z',C.top,role==='doc'?[9,.28]:[4.6,.35]);
+if(role==='doc')o+=pen(S,'M'+(cx-v)+' '+sy+'L'+cx+' '+m+'L'+(cx+v)+' '+sy+'M'+cx+' '+m+'V'+(by+2)+'M'+(cx+9)+' '+(by-16)+'h10')+pen(S,'M'+(cx-13)+' '+(sy+1)+'Q'+(cx-13)+' '+(m+4)+' '+(cx-2)+' '+(m+6)+'M'+(cx+13)+' '+(sy+1)+'Q'+(cx+12)+' '+(m-6)+' '+(cx+9)+' '+(m+2),{w:1.4,c:'#185793'})+pen(S,ell(cx+9,m+6,4,4),{w:1.3,c:'#185793'});
+if(role==='cm'){var bd='M'+(cx-6)+' '+(m-2)+'h12v15h-12Z';o+=pen(S,'M'+(cx-v)+' '+sy+'L'+(cx-4)+' '+(by+1)+'M'+(cx+v)+' '+sy+'L'+(cx+4)+' '+(by+1))+pen(S,'M'+(cx-6)+' '+sy+'L'+cx+' '+(m-2)+'L'+(cx+6)+' '+sy,{c:'#185793'})+paper(bd)+pen(S,bd)+pen(S,'M'+(cx-3)+' '+(m+3)+'h6M'+(cx-3)+' '+(m+8)+'h6',{pass:1})}
+if(role==='family'){var z='M'+(cx-sw+3)+' '+(m-4);for(var i=0;i<8;i++)z+='l'+((sw*2-6)/8)+' '+(i%2?7:-7);o+=pen(S,z)+pen(S,'M'+(cx-ww+2)+' '+(by-7)+'Q'+cx+' '+(by-2)+' '+(cx+ww-2)+' '+(by-7))}
+if(role==='liaison'||role==='admin'||role==='payer2'){var sh='M'+(cx-v)+' '+sy+'L'+cx+' '+m+'L'+(cx+v)+' '+sy+'Z';o+=paper(sh)+pen(S,sh);if(role==='liaison'||role==='admin'){var ti='M'+(cx-3)+' '+(sy+4)+'h6l3 16l-6 7l-6 -7Z';o+=part(ti,'#b0432f',[2.4,.5])}else o+=part('M'+cx+' '+(sy+8)+'L'+(cx-11)+' '+(sy+2)+'V'+(sy+15)+'ZM'+cx+' '+(sy+8)+'L'+(cx+11)+' '+(sy+2)+'V'+(sy+15)+'Z','#d22f1c');o+=pen(S,'M'+cx+' '+(m+2)+'V'+(by+2))}
+if(role==='payer')o+=pen(S,'M'+(cx-v)+' '+sy+'L'+cx+' '+(sy+16)+'L'+(cx+v)+' '+sy+'M'+(cx-17)+' '+(by-20)+'h13v13h-13Z')+pen(S,'M'+(cx+6)+' '+(m+2)+'h9M'+(cx+10.5)+' '+(m-2.5)+'v9',{c:'#b0321b'});
+// head
+o+='<g class="hd">';if(role==='doc')o+=part(H('M-.42 -1.3 C-.42 -1.8 .42 -1.8 .42 -1.3 C.42 -.85 -.42 -.85 -.42 -1.3Z'),C.hair,[2,.7]);
+if(role==='payer'){var sc='M-1.02 .28',n=11;for(var q=1;q<=n;q++){var a0=Math.PI*(1.09-(q-.5)/n*1.18),a1=Math.PI*(1.09-q/n*1.18);sc+=' Q'+(Math.cos(a0)*1.5).toFixed(2)+' '+(-Math.sin(a0)*1.5-.08).toFixed(2)+' '+(Math.cos(a1)*1.13).toFixed(2)+' '+(-Math.sin(a1)*1.18-.05).toFixed(2)}o+=part(H(sc+' Z'),C.hair,[3,.45])}
+o+=part(H('M-.95 -.05 C-1.2 -.2 -1.25 .35 -.93 .3Z'),C.skin)+part(H('M.95 -.05 C1.2 -.2 1.25 .35 .93 .3Z'),C.skin);
+var hd=H('M-1 0 C-1 -1.3 1 -1.3 1 0 C1 .75 .55 1.02 0 1.02 C-.55 1.02 -1 .75 -1 0Z');o+=paper(hd)+T(hd,C.skin)+shade(S,H('M.35 1 C.75 .6 .8 -.2 .6 -.8 C1.1 -.5 1.1 .7 .35 1Z'),3,.35,G,1)+'<g class="dv red">'+shade(S,hd,2.4,.8,'#d6301c',2.6,.55)+'</g>'+pen(S,hd);
+var X=[hx-.36*S.rx,hx+.36*S.rx],Y=hy-.08*S.ry;X.forEach(function(x){var e=ell(x,Y,11,12);o+=paper(e)+pen(S,e)});
+o+='<g class="ey">'+X.map(function(x){return '<circle cx="'+x+'" cy="'+(Y+1)+'" r="5" fill="#33353a"/><circle cx="'+(x+1.6)+'" cy="'+(Y-1)+'" r="1.4" fill="#fff"/>'}).join('')+'</g><g class="lid">'+X.map(function(x){var d='M'+(x-12)+' '+(Y-2)+'C'+(x-11)+' '+(Y-16)+' '+(x+11)+' '+(Y-16)+' '+(x+12)+' '+(Y-2)+'Z';return part(d,C.skin)}).join('')+'</g>';
+[['bn',0,-20,3],['bm',7,-15,0],['bs',-4,-20,3],['bu',0,-28,5]].forEach(function(b){o+='<g class="b '+b[0]+'">'+[-1,1].map(function(s,i){var x=X[i],y=Y+b[2];return pen(S,'M'+(x-13)+' '+(y+(s<0?-b[1]:b[1]))+'Q'+x+' '+(y-b[3])+' '+(x+13)+' '+(y+(s<0?b[1]:-b[1])),{w:1.9})}).join('')+'</g>'});
+o+=pen(S,'M'+(hx-6)+' '+(hy+15)+'Q'+(hx+1)+' '+(hy+25)+' '+(hx+7)+' '+(hy+14));
+var my=hy+.58*S.ry,w=S.rx*.34,h=S.ry*.36;function mth(c,s){o+='<g class="m '+c+'">'+s+'</g>'}
+mth('mn',pen(S,'M'+(hx-w)+' '+my+'Q'+hx+' '+(my+2)+' '+(hx+w)+' '+my));mth('ms',pen(S,'M'+(hx-w)+' '+(my-1)+'Q'+hx+' '+(my+15)+' '+(hx+w)+' '+(my-1),{w:1.3}));mth('mf',pen(S,'M'+(hx-w)+' '+(my+5)+'Q'+hx+' '+(my-6)+' '+(hx+w)+' '+(my+5),{w:1.3}));
+var mw=ell(hx,my+4,7,9);mth('mw',paper(mw,'#4a3432')+pen(S,mw));
+var mo='M'+(hx-w*.75)+' '+(my-6)+'Q'+hx+' '+(my-11)+' '+(hx+w*.75)+' '+(my-6)+'Q'+(hx+w*1.5)+' '+(my+h*.5)+' '+(hx+w*1.15)+' '+(my+h)+'Q'+hx+' '+(my+h-5)+' '+(hx-w*1.15)+' '+(my+h)+'Q'+(hx-w*1.5)+' '+(my+h*.5)+' '+(hx-w*.75)+' '+(my-6)+'Z',te='M'+(hx-w*.7)+' '+(my-6)+'Q'+hx+' '+(my-10)+' '+(hx+w*.7)+' '+(my-6)+'l1 5h-'+(w*1.4+2)+'Z';mth('mo',paper(mo,'#4a3432')+paper(te)+pen(S,mo));
+var gr='M'+(hx-w*1.5)+' '+(my-8)+'Q'+hx+' '+(my+5)+' '+(hx+w*1.5)+' '+(my-8)+'Q'+(hx+w)+' '+(my+15)+' '+hx+' '+(my+16)+'Q'+(hx-w)+' '+(my+15)+' '+(hx-w*1.5)+' '+(my-8)+'Z',tt='';for(var g=-2;g<=2;g++)tt+='M'+(hx+g*8)+' '+(my-1-Math.abs(g)*1.5)+'V'+(my+15-Math.abs(g)*2.5);mth('mg',paper(gr)+pen(S,tt,{pass:1,w:.7})+pen(S,gr));
+var hr={doc:'M-1 -.05 C-1.12 -1.4 1.12 -1.4 1 -.05 C.85 -.55 .5 -.82 0 -.8 C-.5 -.82 -.85 -.55 -1 -.05Z',cm:'M-1 -.15 C-1.35 -1.5 1.35 -1.5 1.02 -.15 C1.2 .35 1.28 .75 1.12 1.02 C.95 1.1 .8 .95 .9 .45 L.93 -.1 C.5 -.25 .05 -.5 -.15 -.8 C-.3 -.45 -.65 -.2 -.92 -.1 L-.9 .45 C-.8 .95 -.95 1.1 -1.12 1.02 C-1.28 .75 -1.2 .35 -1 -.15Z',liaison:'M-1 -.12 C-1.2 -.95 -.75 -1.35 -.1 -1.22 C.45 -1.5 1.25 -1.1 1 -.12 C.92 -.45 .75 -.6 .45 -.62 C0 -.55 -.45 -.6 -.72 -.75 C-.85 -.55 -.95 -.4 -1 -.12Z',payer:'M-1.02 -.05 C-1.05 -1.2 1.05 -1.2 1.02 -.05 C.95 -.35 .8 -.55 .62 -.5 C.5 -.75 .28 -.75 .18 -.58 C.02 -.8 -.2 -.78 -.28 -.58 C-.45 -.75 -.65 -.65 -.68 -.45 C-.85 -.45 -.98 -.25 -1.02 -.05Z',payer2:'M-1 -.1 C-1.12 -1.15 -.6 -1.3 .1 -1.24 C.9 -1.3 1.15 -.8 1 -.1 C.95 -.4 .85 -.6 .7 -.72 C.2 -.5 -.4 -.5 -.8 -.85 C-.88 -.6 -.95 -.35 -1 -.1Z',admin:'M-1 -.1 C-1.15 -1.35 1.15 -1.35 1 -.1 C.95 -.6 .6 -.95 0 -.9 C-.6 -.95 -.95 -.6 -1 -.1Z'}[role];
+if(hr)o+=part(H(hr),C.hair,[role==='doc'?1.8:2.8,.55]);
+if(role==='family'||role==='patient'){[-1,1].forEach(function(s){o+=part(H('M'+s*.93+' .12 C'+s*1.3+' .1 '+s*1.32+' -.55 '+s*.98+' -.62 C'+s*.8+' -.45 '+s*.88+' -.15 '+s*.93+' .12Z'),C.hair,[3,.4])});o+=pen(S,H('M-.35 -.98 C-.1 -1.2 .1 -1.15 .3 -1.05'),{pass:1})+part(H('M0 .37 C-.2 .27 -.45 .41 -.5 .55 C-.25 .53 -.1 .55 0 .49 C.1 .55 .25 .53 .5 .55 C.45 .41 .2 .27 0 .37Z'),C.hair,[2,.5])}
+if(role==='cm')o+=pen(S,ell(X[0],Y,15,15)+ell(X[1],Y,15,15)+'M'+(X[0]+15)+' '+Y+'Q'+hx+' '+(Y-3)+' '+(X[1]-15)+' '+Y,{c:'#185793'});
+if(role==='payer2')o+=pen(S,H('M-1.08 -.02 C-1.2 -1.5 1.2 -1.5 1.08 -.02'),{w:1.5})+part(ell(hx-S.rx*1.06,hy+4,7,11),'#4a4a55')+pen(S,H('M-1.02 .25 C-.95 .75 -.7 .9 -.42 .82'),{w:1.3})+part(ell(hx-S.rx*.38,hy+S.ry*.82,5,4),'#4a4a55');
+// horns and goatee
+o+='<g class="dv horns">'+part(H('M-.72 -.78 C-1.05 -1.05 -1.05 -1.4 -.85 -1.62 C-.82 -1.3 -.6 -1.15 -.36 -.98Z'),'#d22f1c',[3,.4])+part(H('M.72 -.78 C1.05 -1.05 1.05 -1.4 .85 -1.62 C.82 -1.3 .6 -1.15 .36 -.98Z'),'#d22f1c',[3,.4])+part(H('M-.14 .96 C-.05 .9 .05 .9 .14 .96 L.02 1.24Z'),'#33353a')+'</g></g>';
+// arms, left then right with a prop
+[[[-.45,.9],[.05,1]],[[.55,.8],[.55,-.55]]].forEach(function(Q,i){var s=i?1:-1,p=[cx+s*(sw-4),sy+10],q=[p[0]+Q[0][0]*24,p[1]+Q[0][1]*24],r=[q[0]+Q[1][0]*24,q[1]+Q[1][1]*24],mid=[q[0]+(q[0]-(p[0]+r[0])/2)*.7,q[1]+(q[1]-(p[1]+r[1])/2)*.7],x=r[0],y=r[1],pr='';
+if(i){if(role==='doc'||role==='admin')pr=part('M'+(x-4)+' '+(y-18)+'l22 3l-4 27l-22 -3Z')+pen(S,'M'+(x+3)+' '+(y-9)+'l11 2M'+(x+2)+' '+(y-3)+'l11 2',{pass:1});
+if(role==='cm')pr=part('M'+(x-6)+' '+(y-14)+'h9l3 4h16v22h-28Z','#e0a800');
+if(role==='family')for(var f=0;f<3;f++){var fx=x-7+f*8,fy=y-24-(f%2)*7;pr+=pen(S,'M'+x+' '+(y+6)+'L'+fx+' '+fy,{pass:1,c:'#5d8a22'})+part(ell(fx,fy,5,5),'#d0556b')+'<circle cx="'+fx+'" cy="'+fy+'" r="1.6" fill="#33353a"/>'}
+if(role==='liaison')pr=part('M'+(x-4)+' '+(y-22)+'h24v28h-24Z')+pen(S,'M'+(x+1)+' '+(y-6)+'v-6l7 -6l7 6v6Z',{c:'#5d8a22'});
+if(role==='payer')pr=part('M'+(x-5)+' '+(y-22)+'h14v27h-14Z','#4a4a55')+paper('M'+(x-2)+' '+(y-18)+'h8v13h-8Z','#dff0ff');
+if(role==='payer2')pr=part('M'+(x-4)+' '+(y-22)+'h25v28h-25Z')+pen(S,'M'+(x+2)+' '+(y-16)+'l13 15M'+(x+15)+' '+(y-16)+'l-13 15',{c:'#c2452d',w:1.6})}
+var hn=ell(x,y,S.aw*.95,S.aw*.9);o+='<g class="a'+(i?'R':'L')+'">'+part(tube(p,mid,r,S.aw,S.aw*.8),C.top,role==='doc'?[9,.28]:[4.6,.35])+(i?'<g class="prop">'+pr+'</g><g class="dv">'+pen(S,'M'+(x-6)+' '+(y+44)+'L'+(x+10)+' '+(y-46),{c:'#6b2a14',w:2})+pen(S,'M'+(x-3)+' '+(y-62)+'Q'+(x-6)+' '+(y-44)+' '+(x+10)+' '+(y-44)+'Q'+(x+26)+' '+(y-42)+' '+(x+27)+' '+(y-58)+'M'+(x+10)+' '+(y-44)+'L'+(x+13)+' '+(y-66),{c:'#b0321b',w:1.8})+'</g>':'')+part(hn,C.skin)+'</g>'});
+return RIG[role]=o+'</g></svg>'}
 
-<canvas id="bgCanvas"></canvas>
+var S1={j:.9,w:1.7,pass:2},INK='#33353a';
+function P(d,c,g){return paper(d)+(c?shade(S1,d,3.4,.6,c,3.2,.55):'')+(g?shade(S1,d,5,.3,'#4a4d54',1,null):'')+pen(S1,d)}
+function box(x,y,w,h){return 'M'+x+' '+y+'h'+w+'v'+h+'h'+(-w)+'Z'}
+function txt(x,y,s,z,c){return '<text x="'+x+'" y="'+y+'" font-family="Segoe Print,Comic Sans MS,Chalkboard,cursive" font-weight="700" font-size="'+z+'" fill="'+(c||INK)+'" text-anchor="middle">'+s+'</text>'}
 
-<div class="page">
+function inner(r){return rig(r).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}
+var UC={},POSE={devil:'.dv{display:inline}.prop{display:none}',up:'.aL{transform:rotate(100deg);transform-origin:84px 143px}.prop{display:none}',bed:'.lL,.lR,.prop{display:none}',zzz:'.lid{display:inline}.lL,.lR,.prop{display:none}'};
+function uri(s,vb,css){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="'+NS+'" width="'+vb[2]+'" height="'+vb[3]+'" viewBox="'+vb.join(' ')+'"><style>'+(css||'')+'</style>'+s+'</svg>')}
+function pose(m,b,x){return '.m,.b,.lid,.dv{display:none}.'+m+',.'+b+'{display:inline}'+(POSE[x]||'')}
+function toon(r,m,b,x){var k=[r,m,b,x].join();return UC[k]||(UC[k]=uri(inner(r),[-12,-20,224,272],pose(m,b,x)))}
+function pic(r,m,b,x){return '<img alt="" src="'+toon(r,m,b,x)+'">'}
+// Two characters who react to the game: faces for each, then the way they move
+var ACT={idle:['ms','bn','mn','bn'],happy:['ms','bu','mg','bn','hop'],dance:['mg','bu','mg','bu','dance','up'],oops:['mf','bs','mw','bu','sag'],yell:['mo','bm','mo','bm','fight'],devil:['mg','bm','mg','bm','loom','devil'],faint:['mw','bu','mf','bs','faint'],swap:['mo','bu','mg','bu','swap']};
+function Host(el,a,b){var t;el.classList.add('host');el.innerHTML='<img alt=""><img alt=""><p class="bub" aria-live="polite"></p>';var I=el.querySelectorAll('img'),B=el.querySelector('.bub');
+function act(k,s,hold){var A=ACT[k];clearTimeout(t);el.classList.remove('hop','dance','sag','fight','loom','faint','swap');I[0].src=toon(a,A[0],A[1],A[5]);I[1].src=toon(b,A[2],A[3],A[5]);void el.offsetWidth;if(A[4])el.classList.add(A[4]);if(s!=null)B.textContent=s;if(k!=='idle'&&!hold)t=setTimeout(function(){act('idle')},4600)}
+act('idle','');return act}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+// Sounds are made in the browser and stay off until the player turns them on
+var snd=false,AC;
+function tone(a,b,ms,ty,v,wait){if(!snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var q=AC.currentTime+(wait||0)/1000,o=AC.createOscillator(),g=AC.createGain();o.type=ty||'sine';o.frequency.setValueAtTime(a,q);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),q+ms/1000);g.gain.setValueAtTime(v||.07,q);g.gain.exponentialRampToValueAtTime(.0008,q+ms/1000);o.connect(g).connect(AC.destination);o.start(q);o.stop(q+ms/1000)}catch(e){}}
+var SFX={right:function(){tone(520,780,180,'triangle')},wrong:function(){tone(230,110,300,'square',.045)},win:function(){[392,523,659,784].forEach(function(f,i){tone(f,f,260,'triangle',.07,i*170)})},lose:function(){tone(300,70,800,'sawtooth',.05)},hint:function(){tone(528,528,300)},disappear:function(){tone(640,160,600)}};
+(function(){var b=document.createElement('button');b.className='snd';b.textContent='Turn sound on';b.setAttribute('aria-pressed','false');b.onclick=function(){snd=!snd;b.textContent=snd?'Turn sound off':'Turn sound on';b.setAttribute('aria-pressed',snd);SFX.right()};document.querySelector('.wrap').appendChild(b)})();
+function copyBtn(btn,text){btn.onclick=function(){function ok(){btn.textContent='Copied'}function old(){var a=document.createElement('textarea');a.value=text;document.body.appendChild(a);a.select();var d=document.execCommand('copy');a.remove();btn.textContent=d?'Copied':'Couldn’t copy'}try{navigator.clipboard.writeText(text).then(ok,old)}catch(e){old()}}}
 
-  <!-- HEADER -->
-  <div class="header">
-    <div class="addie-badge">
-      <div class="badge-mark">A</div>
-      <span class="badge-text">addie<span> Break Room</span></span>
-    </div>
-    <h1>🎱 Magic <em>8 Ball</em></h1>
-    <p class="header-sub">ICD-10 Oracle for the Weary Case Manager</p>
-  </div>
-
-  <!-- QUESTION INPUT -->
-  <div class="question-wrap">
-    <div class="question-label">Ask the Oracle</div>
-    <div class="question-row">
-      <input type="text" id="questionInput" placeholder="Will my prior auth get approved?" maxlength="120"/>
-      <button class="ask-btn" onclick="shakeAndReveal()">Ask ✦</button>
-    </div>
-    <div class="question-display" id="questionDisplay"></div>
-  </div>
-
-  <!-- THE BALL -->
-  <div class="ball-wrap">
-    <div class="ball" id="ball" onclick="shakeAndReveal()">
-      <div class="ball-gloss"></div>
-      <div class="ball-eight">8</div>
-      <div class="answer-window" id="answerWindow">
-        <div class="answer-idle" id="answerIdle">Tap me!</div>
-        <div class="loading-dots" id="loadingDots">
-          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
-        </div>
-        <div class="answer-result" id="answerResult">
-          <div class="answer-code" id="ansCode"></div>
-          <div class="answer-desc" id="ansDesc"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <p class="tap-hint" id="tapHint">Click the ball or type a question above</p>
-
-  <!-- RESULT CARD -->
-  <div class="result-card" id="resultCard">
-    <div class="result-card-label">🔮 The Oracle Speaks</div>
-    <div class="result-question" id="rcQuestion" style="display:none"></div>
-    <div class="result-icd" id="rcCode"></div>
-    <div class="result-desc" id="rcDesc"></div>
-    <div class="result-wisdom" id="rcWisdom"></div>
-    <button class="copy-btn" id="copyBtn" onclick="copyResult()">📋 Copy Code</button>
-  </div>
-
-  <!-- HISTORY -->
-  <div class="history-wrap" id="historyWrap" style="display:none;">
-    <div class="history-label">📜 Recent Readings</div>
-    <div class="history-list" id="historyList"></div>
-  </div>
-
-  <p class="disclaimer">For entertainment purposes only. All ICD-10 codes are real — the ICD-10 system really went there. Not for actual medical coding or billing.</p>
-
-</div>
-
-<script>
-/* ══════════════════════
-   PEP FLOW FIELD BG
-══════════════════════ */
 (function(){
-  var c=document.getElementById('bgCanvas');
-  var ctx=c.getContext('2d');
-  var W,H,pts=[],mouse={x:-1e4,y:-1e4};
-  var PAL=[[139,197,63],[24,87,147],[13,74,138],[111,160,48],[58,127,193],[93,168,50]];
-  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}
-  function mkPt(){
-    var col=PAL[Math.floor(Math.random()*PAL.length)];
-    return{x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,
-      r:col[0],g:col[1],b:col[2],age:0,life:Math.random()*200+100};
-  }
-  for(var i=0;i<500;i++)pts.push(mkPt());
-  window.addEventListener('resize',resize);
-  window.addEventListener('mousemove',function(e){mouse.x=e.clientX;mouse.y=e.clientY;});
-  window.addEventListener('mouseleave',function(){mouse.x=-1e4;mouse.y=-1e4;});
-  var t=0;
-  function loop(){
-    requestAnimationFrame(loop);
-    ctx.fillStyle='rgba(255,255,255,0.12)';
-    ctx.fillRect(0,0,W,H);
-    t+=0.003;
-    for(var i=0;i<pts.length;i++){
-      var p=pts[i];
-      var angle=(Math.cos(p.x*0.005)+Math.sin(p.y*0.005))*Math.PI+t;
-      p.vx+=Math.cos(angle)*0.22;p.vy+=Math.sin(angle)*0.22;
-      var dx=mouse.x-p.x,dy=mouse.y-p.y,d=Math.sqrt(dx*dx+dy*dy);
-      if(d<150){var f=(150-d)/150;p.vx-=dx*f*0.05;p.vy-=dy*f*0.05;}
-      p.vx*=0.95;p.vy*=0.95;
-      p.x+=p.vx;p.y+=p.vy;
-      p.age++;
-      if(p.age>p.life){pts[i]=mkPt();continue;}
-      if(p.x<0)p.x=W;if(p.x>W)p.x=0;
-      if(p.y<0)p.y=H;if(p.y>H)p.y=0;
-      var alpha=(1-Math.abs(p.age/p.life-0.5)*2)*0.55;
-      ctx.globalAlpha=alpha;
-      ctx.fillStyle='rgb('+p.r+','+p.g+','+p.b+')';
-      ctx.fillRect(p.x,p.y,1.5,1.5);
-    }
-    ctx.globalAlpha=1;
-  }
-  resize();loop();
-})();
-
-/* ══════════════════════
-   ICD-10 DATA
-══════════════════════ */
-var CODES = [
-  {code:'V97.33XD', desc:'Sucked into jet engine, subsequent encounter',
-   wisdom:'The discharge coordinator did not anticipate this level of urgency.'},
-  {code:'W51.XXXA', desc:'Accidental striking against or bumped into by another person, sequela',
-   wisdom:'Apparently "watch where you\'re going" is now a billable event.'},
-  {code:'V00.01XD', desc:'Pedestrian on foot injured in collision with roller-skater, subsequent encounter',
-   wisdom:'The sidewalk was not wide enough for everyone\'s care plan.'},
-  {code:'Y93.D',    desc:'Activities involved arts and handcrafts',
-   wisdom:'Occupational therapy gone sideways. Document thoroughly.'},
-  {code:'Z99.89',   desc:'Dependence on enabling machines and devices, not elsewhere classified',
-   wisdom:'We call this "modern healthcare." Not a diagnosis — a condition of existence.'},
-  {code:'Y92.146',  desc:'Swimming-pool of prison as place of occurrence of the external cause',
-   wisdom:'The utilization review committee had questions. Many questions.'},
-  {code:'S10.87XA', desc:'Other superficial bite of other specified part of neck, initial encounter',
-   wisdom:'The discharge instructions specifically said "avoid vampire-adjacent situations."'},
-  {code:'W55.41XA', desc:'Bitten by pig, initial encounter',
-   wisdom:'Prior authorization was denied. The pig had no in-network providers.'},
-  {code:'W61.62XD', desc:'Struck by duck, subsequent encounter',
-   wisdom:'This is the SECOND encounter. The patient did not learn from the first.'},
-  {code:'Z63.1',    desc:'Problems in relationship with in-laws',
-   wisdom:'Social determinants of health. We do not question the coding. We facilitate discharge.'},
-  {code:'W22.01XD', desc:'Walked into lamppost, subsequent encounter',
-   wisdom:'Again. The patient walked into a lamppost again. Add to the care plan.'},
-  {code:'V91.07XD', desc:'Burn due to water-skis on fire, subsequent encounter',
-   wisdom:'The safety assessment did not include aquatic combustion scenarios. It does now.'},
-  {code:'W55.29XA', desc:'Other contact with cow, initial encounter',
-   wisdom:'Unspecified but concerning. The care team requests clarification.'},
-  {code:'V95.43XS', desc:'Spacecraft collision injuring occupant, sequela',
-   wisdom:'The long-term effects are, as yet, poorly researched. Refer to specialists.'},
-  {code:'W61.12XA', desc:'Struck by macaw, initial encounter',
-   wisdom:'The bird was not a covered provider. Claim denied on appeal.'},
-  {code:'R46.1',    desc:'Bizarre personal appearance',
-   wisdom:'This is a real code. The oracle does not judge. The coder, however, raised an eyebrow.'},
-  {code:'W59.22XA', desc:'Struck by turtle, initial encounter',
-   wisdom:'Patience is a virtue. This particular turtle had none.'},
-  {code:'Z62.891',  desc:'Sibling rivalry',
-   wisdom:'This appeared in the patient\'s social history. The case manager nodded knowingly.'},
-  {code:'W22.02XD', desc:'Walked into wall, subsequent encounter',
-   wisdom:'The patient\'s spatial awareness score has not improved between encounters.'},
-  {code:'Y93.J1',   desc:'Activity, walking an animal',
-   wisdom:'Who was walking whom remains unclear. Document accordingly.'},
-  {code:'Z60.2',    desc:'Problems related to living alone',
-   wisdom:'The oracle sees you. The care team sees you. Have you tried calling your case manager?'},
-  {code:'V00.311A', desc:'Fall from snowboard, initial encounter',
-   wisdom:'The surgeon was not surprised. The insurer was not pleased. The snowboard had no comment.'},
-  {code:'W46.0XXA', desc:'Contact with hypodermic needle, initial encounter',
-   wisdom:'How it started vs. how it ended. The clinical picture was not what anyone expected.'},
-  {code:'V91.00XA', desc:'Burn due to canoe or kayak on fire, initial encounter',
-   wisdom:'The patient\'s plan to "just paddle away from the flames" did not succeed.'}
-];
-
-/* ══════════════════════
-   WISDOM OVERRIDES
-   (question-specific fun)
-══════════════════════ */
-var WISDOM_OVERRIDES = [
-  {keywords:['prior auth','authorization','auth'],
-   wisdom:'The oracle sees only red tape and a fax machine from 2004.'},
-  {keywords:['discharge','placing','placement'],
-   wisdom:'The SNF said no. The family said no. The oracle suggests trying the canoe.'},
-  {keywords:['readmission','readmit'],
-   wisdom:'The 30-day window is watching. It is always watching.'},
-  {keywords:['insurance','payer','claim','denied'],
-   wisdom:'The claim has been denied for reasons that defy logic. Resubmit with more paperwork.'},
-  {keywords:['boss','manager','supervisor','director'],
-   wisdom:'What happens in case management stays in case management. Mostly.'},
-  {keywords:['burnout','tired','exhausted','stress'],
-   wisdom:'The oracle sees your caseload. The oracle is concerned. Please take a lunch break.'},
-  {keywords:['epic','ehr','charting','documentation'],
-   wisdom:'There are seventeen clicks between you and the answer. The oracle wishes you strength.'},
-  {keywords:['family','family member','patient\'s family'],
-   wisdom:'Z63.1 may apply. The oracle does not elaborate further.'},
-  {keywords:['snf','skilled nursing','nursing home','facility'],
-   wisdom:'All beds are full. The bed you seek does not exist in this dimension. Try adjacent ones.'},
-  {keywords:['medicaid','medicare','cms'],
-   wisdom:'The regulations have changed again. They will change once more before you finish reading this.'}
-];
-
-/* ══════════════════════
-   GAME STATE
-══════════════════════ */
-var isShaking = false;
-var oracleHistory = [];
-var lastCode = null;
-
-function getWisdom(question, code){
-  if(question){
-    var q = question.toLowerCase();
-    for(var i=0;i<WISDOM_OVERRIDES.length;i++){
-      var ov = WISDOM_OVERRIDES[i];
-      for(var j=0;j<ov.keywords.length;j++){
-        if(q.indexOf(ov.keywords[j])!==-1) return ov.wisdom;
-      }
-    }
-  }
-  return code.wisdom;
-}
-
-function shakeAndReveal(){
-  if(isShaking) return;
-  isShaking = true;
-
-  var question = document.getElementById('questionInput').value.trim();
-  var ball = document.getElementById('ball');
-  var ansIdle = document.getElementById('answerIdle');
-  var loadingDots = document.getElementById('loadingDots');
-  var ansResult = document.getElementById('answerResult');
-  var tapHint = document.getElementById('tapHint');
-  var qDisplay = document.getElementById('questionDisplay');
-
-  // Hide result, show loading
-  ansIdle.style.display='none';
-  ansResult.style.display='none';
-  loadingDots.style.display='flex';
-  tapHint.style.opacity='0';
-
-  // Show question
-  if(question){
-    qDisplay.style.display='block';
-    qDisplay.innerHTML='<strong>You asked:</strong> ' + escHtml(question);
-  } else {
-    qDisplay.style.display='none';
-  }
-
-  // Shake animation
-  ball.classList.add('shaking');
-  setTimeout(function(){ball.classList.remove('shaking');},1500);
-
-  // Reveal after 1.5s
-  setTimeout(function(){
-    // Pick random code (avoid repeat)
-    var pool = CODES.filter(function(c){return !lastCode || c.code !== lastCode.code;});
-    var picked = pool[Math.floor(Math.random()*pool.length)];
-    lastCode = picked;
-
-    var wisdom = getWisdom(question, picked);
-
-    // Update ball window
-    loadingDots.style.display='none';
-    document.getElementById('ansCode').textContent = picked.code;
-    document.getElementById('ansDesc').textContent = picked.desc;
-    ansResult.style.display='flex';
-
-    // Update result card
-    var rcQ = document.getElementById('rcQuestion');
-    if(question){
-      rcQ.style.display='block';
-      rcQ.textContent = '"' + question + '"';
-    } else {
-      rcQ.style.display='none';
-    }
-    document.getElementById('rcCode').textContent = picked.code;
-    document.getElementById('rcDesc').textContent = picked.desc;
-    document.getElementById('rcWisdom').textContent = wisdom;
-    var rc = document.getElementById('resultCard');
-    rc.classList.remove('show');
-    void rc.offsetWidth; // reflow for animation reset
-    rc.classList.add('show');
-
-    // Add to oracle history
-    addToHistory(question, picked);
-
-    // Reset
-    tapHint.style.opacity='1';
-    tapHint.textContent = 'Click again to consult the oracle';
-    isShaking = false;
-  }, 1500);
-
-  // Play sound
-  playMysticSound();
-}
-
-function addToHistory(question, code){
-  oracleHistory.unshift({question:question, code:code});
-  if(oracleHistory.length > 8) oracleHistory.pop();
-
-  var wrap = document.getElementById('historyWrap');
-  var list = document.getElementById('historyList');
-  wrap.style.display='block';
-  list.innerHTML='';
-
-  oracleHistory.forEach(function(item,i){
-    var div = document.createElement('div');
-    div.className='history-item';
-    var label = item.question ? '"'+escHtml(item.question)+'" → ' : '';
-    div.innerHTML =
-      '<div class="history-num">'+(i+1)+'</div>'+
-      '<div class="history-text">'+
-        (item.question ? '<span style="color:rgba(255,255,255,.45);font-size:.72rem;font-style:italic;">'+escHtml(item.question)+' →</span><br/>' : '')+
-        '<span class="history-code">'+item.code.code+'</span>'+
-        '<span class="history-desc"> '+item.code.desc+'</span>'+
-      '</div>';
-    list.appendChild(div);
-  });
-}
-
-function copyResult(){
-  if(!lastCode) return;
-  var q = document.getElementById('questionInput').value.trim();
-  var text = lastCode.code + ': ' + lastCode.desc;
-  if(q) text = '"'+q+'" → ' + text;
-  try{
-    navigator.clipboard.writeText(text);
-    var btn = document.getElementById('copyBtn');
-    btn.textContent='✅ Copied!';
-    setTimeout(function(){btn.innerHTML='📋 Copy Code';},2000);
-  }catch(e){}
-}
-
-function escHtml(s){
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-// Enter key on input
-document.getElementById('questionInput').addEventListener('keydown',function(e){
-  if(e.key==='Enter') shakeAndReveal();
-});
-
-/* ══════════════════════
-   MYSTIC SOUND
-══════════════════════ */
-function playMysticSound(){
-  try{
-    var ctx2=new(window.AudioContext||window.webkitAudioContext)();
-    // Deep mystic tone
-    var osc=ctx2.createOscillator();
-    var gain=ctx2.createGain();
-    var reverb=ctx2.createConvolver();
-    osc.connect(gain);gain.connect(ctx2.destination);
-    osc.type='sine';
-    osc.frequency.setValueAtTime(220,ctx2.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(110,ctx2.currentTime+0.8);
-    gain.gain.setValueAtTime(0,ctx2.currentTime);
-    gain.gain.linearRampToValueAtTime(0.18,ctx2.currentTime+0.05);
-    gain.gain.exponentialRampToValueAtTime(0.001,ctx2.currentTime+0.9);
-    osc.start(ctx2.currentTime);
-    osc.stop(ctx2.currentTime+0.9);
-    // Higher shimmer
-    var osc2=ctx2.createOscillator();
-    var gain2=ctx2.createGain();
-    osc2.connect(gain2);gain2.connect(ctx2.destination);
-    osc2.type='sine';
-    osc2.frequency.setValueAtTime(880,ctx2.currentTime+0.1);
-    osc2.frequency.exponentialRampToValueAtTime(440,ctx2.currentTime+0.6);
-    gain2.gain.setValueAtTime(0,ctx2.currentTime+0.1);
-    gain2.gain.linearRampToValueAtTime(0.08,ctx2.currentTime+0.15);
-    gain2.gain.exponentialRampToValueAtTime(0.001,ctx2.currentTime+0.7);
-    osc2.start(ctx2.currentTime+0.1);
-    osc2.stop(ctx2.currentTime+0.7);
-  }catch(e){}
-}
-</script>
-</body>
-</html>
+var FL=P('M20 92Q14 66 30 58Q28 76 42 72Q36 48 56 36Q54 62 70 66Q80 58 76 46Q98 66 86 92Z','#ffb35c'),eye=function(x,y){return '<circle cx="'+x+'" cy="'+y+'" r="3.4" fill="#33353a"/>'};
+var D={duck:P(ell(54,72,34,22),'#ffd34d')+P(ell(82,42,17,16),'#ffd34d')+P('M97 40L116 46L97 52Z','#e2571e')+eye(86,38)+pen(S1,'M34 68q14 14 30 2M48 94v14M62 94v14'),
+pig:P(ell(54,64,38,26),'#f3b5b0')+P(ell(92,58,14,17),'#f3b5b0')+P(ell(101,62,7,9),'#e58f8a')+eye(88,50)+pen(S1,'M32 88v18M48 90v16M64 90v16M78 86v18M16 60q-12 -8 -4 -14t4 8')+P('M80 44l4 -14l10 12Z','#e58f8a'),
+cow:P('M14 40H84V82H14Z','#fff')+P('M26 40h20v18q-14 8 -20 -4Z','#4a4d54')+P('M58 62h18v18h-22Z','#4a4d54')+P('M82 28H112V66H88Z','#fff')+P('M90 54h24v14h-24Z','#f3b5b0')+eye(98,42)+pen(S1,'M84 28l-8 -10M108 28l8 -10M22 82v24M36 82v24M66 82v24M78 82v24M14 44q-10 14 -4 30'),
+macaw:P('M52 18Q80 14 82 44Q82 78 56 92L42 118L40 80Q30 40 52 18Z','#d6301c')+P('M50 48Q74 60 58 88Q42 78 50 48Z','#185793')+P('M80 30Q98 34 90 52L78 44Z','#4a4d54')+P(ell(70,34,9,9))+eye(71,34),
+turtle:P('M18 78Q22 36 60 36Q98 36 100 78Z','#7fae45')+P(ell(108,64,12,11),'#b7d68a')+eye(111,61)+pen(S1,'M40 78L48 50H72L80 78M48 50L38 42M72 50L84 42M30 78v14h12V78M78 78v14h12V78'),
+jet:P(ell(60,60,48,44),'#c3ccd6')+P(ell(60,60,37,34),'#4a4d54')+P(ell(60,60,9,9),'#fff')+pen(S1,'M60 51V28M60 69V92M51 60H25M69 60H95M54 54L36 40M66 66L84 80M66 54L84 40M54 66L36 80',{c:'#fff'}),
+rocket:P('M60 6Q84 30 80 78H40Q36 30 60 6Z','#dfe8f2')+P(ell(60,42,10,10),'#8fb7d6')+P('M40 58L20 88L40 82Z','#d6301c')+P('M80 58L100 88L80 82Z','#d6301c')+P('M48 80L60 116L72 80Z','#ffb35c'),
+lamp:pen(S1,'M60 116V34M44 116H76',{w:3})+P('M42 34L50 8H70L78 34Z','#ffe08a')+pen(S1,'M30 22l-14 -6M90 22l14 -6M30 40l-14 6M90 40l14 6'),
+wall:P('M8 18H112V104H8Z','#d98b6a')+pen(S1,'M8 40H112M8 61H112M8 83H112M42 18V40M78 18V40M26 40V61M60 40V61M94 40V61M42 61V83M78 61V83M26 83V104M60 83V104M94 83V104'),
+boat:'<g transform="translate(6,-12)">'+FL+'</g>'+P('M6 76H114Q102 104 60 104Q18 104 6 76Z','#a8693c')+pen(S1,'M20 112q10 -8 20 0t20 0t20 0t20 0',{c:'#185793'}),
+ski:'<g transform="translate(6,-14)">'+FL+'</g>'+P('M8 90H104Q116 88 114 74L104 80H8Z','#7aa7cf')+P('M4 108H100Q112 106 110 92L100 98H4Z','#7aa7cf'),
+board:'<g transform="rotate(-24 60 60)">'+P('M12 48Q0 60 12 72H108Q120 60 108 48Z','#8BC53F')+pen(S1,'M34 48v24M84 48v24M48 60h22')+'</g>',
+needle:'<g transform="rotate(-35 60 60)">'+P('M34 48H84V72H34Z','#dff0ff')+P('M34 52H58V68H34Z','#a9d46a')+pen(S1,'M84 60H116M34 60H14M14 48V72M46 48v8M60 48v8M72 48v8',{w:2})+'</g>',
+skate:P('M30 16H58V54Q96 56 98 80H24Z','#d56b8a')+P('M22 80H100V88H22Z','#4a4d54')+P(ell(36,98,10,10),'#ffd34d')+P(ell(86,98,10,10),'#ffd34d')+pen(S1,'M40 26h16M40 38h16'),
+bat:P('M60 40Q48 20 30 30Q8 32 4 66Q18 54 28 66Q38 56 48 70L60 84L72 70Q82 56 92 66Q102 54 116 66Q112 32 90 30Q72 20 60 40Z','#5b5566')+'<circle cx="53" cy="50" r="3" fill="#fff"/><circle cx="67" cy="50" r="3" fill="#fff"/>'+P('M54 60l3 9l3 -9ZM61 60l3 9l3 -9Z'),
+yarn:P(ell(54,64,38,36),'#b88ad0')+pen(S1,'M24 46q34 10 62 40M18 64q30 6 52 34M40 32q34 14 50 40M90 76q20 10 18 28')+pen(S1,'M20 16L76 84M94 12L44 82',{w:2.4,c:'#a8693c'}),
+dog:P(ell(50,66,32,18),'#c69a6b')+P(ell(86,44,17,16),'#c69a6b')+P('M74 34Q62 40 70 58Q80 56 78 38Z','#8a5a34')+P(ell(102,48,7,6),'#4a4d54')+eye(88,40)+pen(S1,'M28 80v24M42 84v20M62 84v20M74 78v26M20 60Q4 46 10 34'),
+bump:P(ell(60,42,30,28),'#e8b995')+eye(50,40)+eye(70,40)+pen(S1,'M48 56q12 -10 24 0')+P('M22 112Q24 72 60 72Q96 72 98 112Z','#b0432f'),
+box:P('M14 30H94V88H14Z','#c3ccd6')+P('M24 40H70V72H24Z','#dcebc6')+pen(S1,'M28 58h8l5 -12l8 22l5 -10h12M78 44h8M78 56h8M94 60q18 0 14 40')+pen(S1,'M54 88v18M34 106h40'),
+pool:P('M8 50H112V104H8Z','#8fd0e8')+pen(S1,'M16 70q10 -8 20 0t20 0t20 0t20 0M16 88q10 -8 20 0t20 0t20 0t20 0',{c:'#185793'})+pen(S1,'M24 50V10M42 50V10M60 50V10M78 50V10M96 50V10M14 14H106',{w:2.6}),
+heart:P('M60 100Q10 66 16 38Q24 14 46 20Q56 24 60 38Q64 24 74 20Q96 14 104 38Q110 66 60 100Z','#e58f8a')+pen(S1,'M62 38L50 54L68 66L56 88',{w:2.2}),
+hat:P('M34 78L42 20H78L86 78Z','#b88ad0')+P('M14 78H106V90H14Z','#b88ad0')+P('M36 62H84V74H36Z','#ffd34d')+P(ell(72,14,8,8),'#d6301c'),
+kids:'<g transform="scale(.62)">'+P(ell(48,60,30,28),'#e8b995')+P(ell(142,60,30,28),'#c98f63')+eye(56,56)+eye(134,56)+pen(S1,'M42 74q10 8 20 0M130 78q8 -8 18 0')+P('M20 150Q20 92 48 92Q80 92 78 150Z','#8BC53F')+P('M114 150Q114 92 142 92Q174 92 172 150Z','#7aa7cf')+'</g>'+txt(60,26,'!!',26,'#b0321b'),
+moon:P('M66 14A44 44 0 1 0 104 82A38 38 0 0 1 66 14Z','#ffe08a')+txt(92,34,'z z',22)};
+var C=[['V97.33XD','Sucked into jet engine, subsequent encounter','Subsequent. As in, there was a first time.','jet'],
+['W51.XXXA','Accidental striking against or bumped into by another person, initial encounter','Apparently “watch where you’re going” now has its own code.','bump'],
+['V00.01XD','Pedestrian on foot injured in collision with roller-skater, subsequent encounter','The sidewalk was not wide enough for everyone’s care plan.','skate'],
+['Y93.D1','Activity, knitting and crocheting','Occupational therapy got competitive. Document thoroughly.','yarn'],
+['Z99.89','Dependence on other enabling machines and devices','We call this “owning a phone.”','box'],
+['Y92.146','Swimming-pool of prison as the place of occurrence of the external cause','The utilization review committee had questions. Many questions.','pool'],
+['S10.87XA','Other superficial bite of other specified part of neck, initial encounter','The discharge instructions specifically said to avoid castles.','bat'],
+['W55.41XA','Bitten by pig, initial encounter','Prior authorization was denied. The pig was out of network.','pig'],
+['W61.62XD','Struck by duck, subsequent encounter','This is a follow-up visit. The duck is unavailable for comment.','duck'],
+['Z63.1','Problems in relationship with in-laws','We do not question the coding. We facilitate discharge.','heart'],
+['W22.02XD','Walked into lamppost, subsequent encounter','The lamppost has been added to the care plan.','lamp'],
+['V91.07XD','Burn due to water-skis on fire, subsequent encounter','The safety assessment did not cover this. It does now.','ski'],
+['W55.29XA','Other contact with cow, initial encounter','Unspecified but concerning. The care team requests clarification.','cow'],
+['V95.43XS','Spacecraft collision injuring occupant, sequela','Transport says it’s out of their service area.','rocket'],
+['W61.12XA','Struck by macaw, initial encounter','The bird was not a covered provider. It has appealed.','macaw'],
+['R46.1','Bizarre personal appearance','The oracle does not judge. The coder raised an eyebrow.','hat'],
+['W59.22XA','Struck by turtle, initial encounter','There was plenty of time to move.','turtle'],
+['Z62.891','Sibling rivalry','Both siblings say they are the decision-maker.','kids'],
+['W22.01XD','Walked into wall, subsequent encounter','The wall has not moved. Neither has the length of stay.','wall'],
+['Y93.K1','Activity, walking an animal','Who was walking whom remains unclear. Document accordingly.','dog'],
+['Z60.2','Problems related to living alone','The oracle sees you. Go call a friend.','moon'],
+['V00.311A','Fall from snowboard, initial encounter','The surgeon was not surprised. The snowboard had no comment.','board'],
+['W46.0XXA','Contact with hypodermic needle, initial encounter','The needle says you bumped into it.','needle'],
+['V91.05XA','Burn due to canoe or kayak on fire, initial encounter','The plan to “just paddle away from the flames” did not succeed.','boat']];
+var O=[[['prior auth','authorization','auth'],'The oracle sees only red tape and a fax machine from 2004.'],[['discharge','placing','placement'],'The SNF said no. The family said no. The oracle suggests trying the canoe.'],[['readmission','readmit'],'The 30-day window is watching. It is always watching.'],[['insurance','payer','claim','denied'],'Resubmit with more paperwork. Then more.'],[['boss','manager','supervisor','director'],'What happens in case management stays in case management. Mostly.'],[['burnout','tired','exhausted','stress'],'The oracle sees your caseload. Please take a lunch break.'],[['epic','ehr','charting','documentation'],'There are seventeen clicks between you and the answer.'],[['family'],'Z63.1 may apply. The oracle does not elaborate.'],[['snf','skilled nursing','nursing home','facility'],'The bed you seek may not exist in this dimension. Try adjacent ones.'],[['medicaid','medicare','cms'],'The rules may change before you finish reading this.']];
+var OUCH=['Ow! What was THAT?','Is that covered?','I felt that one.','Nurse? NURSE?','Put that in my chart.','Not again!'];
+$('bi').src=uri(P(ell(110,110,102,102),'#4a4d54',1)+'<g transform="translate(110,110) scale(1)">'+'</g><path d="'+ell(110,110,100,100)+'" fill="#33353a" opacity=".72"/>'+P(ell(110,40,24,21),'#fff')+txt(110,51,'8',32)+'<path d="'+ell(110,118,68,48)+'" fill="#185793"/>'+pen(S1,ell(110,118,68,48),{c:'#fff',w:1.3})+pen(S1,ell(110,110,102,102),{w:1.6}),[0,0,220,220]);
+function face(m,b){$('pt').src=toon('patient',m,b)}face('ms','bn');var busy=false,last,H=[];
+function re(e,c){e.classList.remove(c);void e.offsetWidth;e.classList.add(c)}
+function ask(){if(busy)return;busy=true;var q=$('q').value.trim(),c;do c=pick(C);while(c===last);last=c;$('dd').className='';$('win').textContent='...';face('mw','bu');$('say').textContent=pick(['Hmm. It’s thinking.','Something’s coming...','I have a bad feeling.']);re($('ball'),'shk');tone(220,110,900);tone(880,440,700,'sine',.03,200);
+setTimeout(function(){$('ball').classList.remove('shk');$('win').textContent=c[0];$('dd').src=uri(D[c[3]],[0,0,124,124]);re($('dd'),'fly');$('say').textContent='Uh-oh.';
+setTimeout(function(){face('mo','bu');re($('pt'),'bonk');$('say').textContent=pick(OUCH);tone(160,50,350,'square',.06);var w=c[2],l=q.toLowerCase();O.some(function(o){if(o[0].some(function(k){return l.indexOf(k)>=0})){w=o[1];return true}});
+$('cq').textContent=q?'You asked: '+q:'';$('cq').hidden=!q;$('cc').textContent=c[0];$('cd').textContent=c[1];$('cw').textContent=w;$('card').hidden=false;$('cp').textContent='Copy this answer';copyBtn($('cp'),(q?'“'+q+'” ':'')+c[0]+': '+c[1]);
+H.unshift([q,c]);H=H.slice(0,6);$('hist').innerHTML='';H.slice(1).forEach(function(h){var li=document.createElement('li'),b=document.createElement('b');b.textContent=h[1][0]+' ';if(h[0]){var i=document.createElement('i');i.textContent=h[0];li.appendChild(i)}li.appendChild(b);li.appendChild(document.createTextNode(h[1][1]));$('hist').appendChild(li)});$('hw').hidden=H.length<2;
+setTimeout(function(){face('mf','bs');busy=false},1800)},1450)},2000)}
+$('go').onclick=$('ball').onclick=ask;$('q').onkeydown=function(e){if(e.key==='Enter')ask()};window._D=D;window._C=C})();
+</script></body></html>

@@ -20,8 +20,9 @@
   var LS_USERNAME_KEY = 'addiePlayerUsername';
 
   /* ── Storage helpers ────────────────────────────────────────── */
+  var memToken = null, memName = '';
   function getToken() {
-    try { return localStorage.getItem(LS_TOKEN_KEY); } catch (_) { return null; }
+    try { return localStorage.getItem(LS_TOKEN_KEY) || memToken; } catch (_) { return memToken; }
   }
   function setToken(token, username) {
     try {
@@ -30,13 +31,14 @@
     } catch (_) { /* iframes with disabled storage — ignore */ }
   }
   function clearToken() {
+    memToken = null; memName = '';
     try {
       localStorage.removeItem(LS_TOKEN_KEY);
       localStorage.removeItem(LS_USERNAME_KEY);
     } catch (_) { /* ignore */ }
   }
   function getStoredUsername() {
-    try { return localStorage.getItem(LS_USERNAME_KEY) || ''; } catch (_) { return ''; }
+    try { return localStorage.getItem(LS_USERNAME_KEY) || memName; } catch (_) { return memName; }
   }
 
   /* ── Fetch helper ───────────────────────────────────────────── */
@@ -54,163 +56,214 @@
     });
   }
 
-  /* ── Registration modal ─────────────────────────────────────── */
-  function showRegistrationModal() {
-    return new Promise(function (resolve, reject) {
-      var overlay = document.createElement('div');
-      overlay.setAttribute('data-addie-modal', '1');
-      overlay.style.cssText = [
-        'position:fixed', 'inset:0', 'z-index:2147483647',
-        'background:rgba(8,24,41,0.7)', 'backdrop-filter:blur(6px)',
-        '-webkit-backdrop-filter:blur(6px)',
-        'display:flex', 'align-items:center', 'justify-content:center',
-        'font-family:Poppins,system-ui,sans-serif', 'padding:20px'
-      ].join(';');
+  /* ── End-of-game card: score + name → post → rank + top five ──── */
+  // How each game's number reads. Anything not listed shows as points.
+  var SCORE_TEXT = {
+    sudoku: function (n) { return fmtScore(n, { id: 'sudoku' }); },
+    chartle: function (n) { return n + (n === 1 ? ' guess' : ' guesses'); },
+    discharge_connections: function (n) { return n + (n === 1 ? ' mistake' : ' mistakes'); }
+  };
+  function scoreText(gameId, n) {
+    return SCORE_TEXT[gameId] ? SCORE_TEXT[gameId](n) : Number(n).toLocaleString('en-US');
+  }
 
-      overlay.innerHTML = [
-        '<div style="background:#fff;border-radius:18px;padding:24px;max-width:380px;width:100%;',
-        'box-shadow:0 18px 40px rgba(0,0,0,.25);">',
-          '<div style="font-size:.7rem;font-weight:700;color:#6fa030;letter-spacing:.08em;',
-                      'text-transform:uppercase;margin-bottom:6px;">Save your spot</div>',
-          '<h3 style="margin:0 0 6px;font-size:1.15rem;font-weight:800;color:#081829;">',
-            'Pick a leaderboard name',
-          '</h3>',
-          '<p style="margin:0 0 16px;font-size:.82rem;color:#475569;line-height:1.4;">',
-            'One name across every Break Room game. Email is optional — only used to recover ',
-            'your name on another device.',
-          '</p>',
-          '<label style="display:block;font-size:.7rem;font-weight:700;color:#475569;margin-bottom:4px;">',
-            'Display name',
-          '</label>',
-          '<input id="addie-uname" type="text" maxlength="24" autocomplete="off" ',
-                 'style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;',
-                        'font-family:inherit;font-size:.95rem;color:#081829;outline:none;margin-bottom:12px;box-sizing:border-box;"/>',
-          '<label style="display:block;font-size:.7rem;font-weight:700;color:#475569;margin-bottom:4px;">',
-            'Email <span style="font-weight:500;color:#94a3b8;">(optional)</span>',
-          '</label>',
-          '<input id="addie-email" type="email" autocomplete="email" ',
-                 'style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;',
-                        'font-family:inherit;font-size:.95rem;color:#081829;outline:none;margin-bottom:8px;box-sizing:border-box;"/>',
-          '<p id="addie-err" style="margin:0 0 10px;font-size:.75rem;color:#dc2626;min-height:1em;line-height:1.3;"></p>',
-          '<div style="display:flex;gap:8px;">',
-            '<button id="addie-cancel" type="button" ',
-                    'style="flex:1;padding:11px;border:1.5px solid #e2e8f0;background:#fff;color:#475569;',
-                           'border-radius:10px;font-family:inherit;font-weight:600;cursor:pointer;font-size:.9rem;">',
-              'Skip',
-            '</button>',
-            '<button id="addie-submit" type="button" ',
-                    'style="flex:2;padding:11px;border:none;background:linear-gradient(135deg,#081829,#185793);',
-                           'color:#fff;border-radius:10px;font-family:inherit;font-weight:700;cursor:pointer;font-size:.9rem;">',
-              'Save & post score',
-            '</button>',
-          '</div>',
-          '<p style="margin:10px 0 0;font-size:.65rem;color:#94a3b8;line-height:1.3;">',
-            'Your name will appear on the public weekly leaderboard. PEP may feature top scorers in posts.',
-          '</p>',
-        '</div>'
-      ].join('');
+  function injectCardStyles() {
+    if (document.getElementById('addie-card-styles')) return;
+    var st = document.createElement('style');
+    st.id = 'addie-card-styles';
+    st.textContent =
+      '.adc-wrap{position:fixed;inset:0;z-index:2147483647;background:rgba(8,24,41,.7);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow:auto;font-family:Poppins,system-ui,sans-serif}' +
+      '.adc{background:#fff;border-radius:18px;padding:22px;max-width:380px;width:100%;margin:auto;box-sizing:border-box;box-shadow:0 18px 40px rgba(0,0,0,.25);color:#081829;text-align:left}' +
+      '.adc *{box-sizing:border-box;font-family:inherit}' +
+      '.adc-eye{font-size:12px;font-weight:700;color:#4f7a1c;margin:0 0 2px}' +
+      '.adc-score{font-size:30px;font-weight:800;line-height:1.2;margin:0 0 12px}' +
+      '.adc-as{font-size:14px;margin:0 0 14px;color:#475569}.adc-as b{color:#081829;overflow-wrap:anywhere}' +
+      '.adc label{display:block;font-size:12px;font-weight:700;color:#475569;margin:0 0 4px}' +
+      '.adc input{width:100%;padding:10px 12px;border:1.5px solid #94a3b8;border-radius:10px;font-size:16px;color:#081829;margin:0 0 10px;background:#fff}' +
+      '.adc-err{margin:0 0 8px;font-size:13px;color:#b91c1c;min-height:18px;line-height:1.35}' +
+      '.adc-btns{display:flex;gap:8px}' +
+      '.adc button{min-height:44px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;padding:8px 12px}' +
+      '.adc-go{flex:2;border:0;background:#081829;color:#fff}.adc-no{flex:1;border:1.5px solid #cbd5e1;background:#fff;color:#475569}' +
+      '.adc button:disabled{opacity:.6;cursor:default}' +
+      '.adc .adc-link{display:block;min-height:36px;margin:6px auto 0;border:0;background:none;color:#185793;text-decoration:underline;font-weight:600;font-size:13px}' +
+      '.adc-small{margin:10px 0 0;font-size:11px;color:#64748b;line-height:1.4}' +
+      '.adc-rows{list-style:none;margin:0 0 14px;padding:0;border-top:1px solid #e2e8f0}' +
+      '.adc-rows li{display:flex;gap:10px;padding:8px 6px;border-bottom:1px solid #e2e8f0;font-size:14px;margin:0}' +
+      '.adc-rows li.you{background:#eef7e2;font-weight:700}.adc-rows span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.adc:focus{outline:none}.adc :focus-visible{outline:3px solid #185793;outline-offset:2px}';
+    document.head.appendChild(st);
+  }
 
-      document.body.appendChild(overlay);
-      var unameInput = overlay.querySelector('#addie-uname');
-      var emailInput = overlay.querySelector('#addie-email');
-      var errEl = overlay.querySelector('#addie-err');
-      var submitBtn = overlay.querySelector('#addie-submit');
-      var cancelBtn = overlay.querySelector('#addie-cancel');
-
-      var preset = getStoredUsername();
-      if (preset) unameInput.value = preset;
-      setTimeout(function () { unameInput.focus(); }, 50);
-
-      function done(payload) {
-        overlay.remove();
-        resolve(payload);
+  // Shows the card. Resolves once the player posts and closes it, or skips.
+  function showScoreCard(opts) {
+    injectCardStyles();
+    return new Promise(function (resolve) {
+      var old = document.querySelector('[data-addie-modal]');
+      if (old) old.remove();
+      var result = { posted: false, reason: 'user_skipped' };
+      var back = document.activeElement;
+      var wrap = document.createElement('div');
+      wrap.className = 'adc-wrap';
+      wrap.setAttribute('data-addie-modal', '1');
+      wrap.innerHTML = '<div class="adc" role="dialog" aria-modal="true" aria-label="Your score"></div>';
+      var card = wrap.firstChild;
+      function q(s) { return card.querySelector(s); }
+      function close() {
+        wrap.remove();
+        if (back && back.focus) { try { back.focus({ preventScroll: true }); } catch (_) { /* ignore */ } }
+        resolve(result);
       }
-      function cancelled() {
-        overlay.remove();
-        reject(new Error('cancelled'));
+      // Keep typing in the card from driving the game behind it.
+      ['keydown', 'keyup', 'keypress'].forEach(function (t) {
+        wrap.addEventListener(t, function (e) {
+          e.stopPropagation();
+          if (t === 'keydown' && e.key === 'Escape') close();
+        });
+      });
+      ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach(function (t) {
+        wrap.addEventListener(t, function (e) { e.stopPropagation(); });
+      });
+
+      var head = '<p class="adc-eye">Your score</p><p class="adc-score">' + escapeHtml(scoreText(opts.gameId, opts.score)) + '</p>';
+
+      // The game's frame can be taller than the screen, so centre the card in
+      // the part the player can see. Works when the page is on another site.
+      function place() {
+        if (!global.IntersectionObserver) return;
+        var io = new IntersectionObserver(function (es) {
+          io.disconnect();
+          var v = es[0].intersectionRect, h = card.offsetHeight, max = Math.max(0, wrap.clientHeight - h - 32);
+          var top = v.height ? v.top - 16 + Math.max(16, (v.height - h) / 2) : max / 2;
+          wrap.style.alignItems = 'flex-start';
+          card.style.marginTop = Math.max(0, Math.min(max, top)) + 'px';
+          if (v.height < h) { try { card.scrollIntoView({ block: 'center' }); } catch (_) { /* ignore */ } }
+        });
+        io.observe(wrap);
+      }
+      // Focus the card, not a button: a key still held from the game must not
+      // post by accident, and phones should not pop the keyboard open.
+      card.tabIndex = -1;
+      function settle(field) {
+        var touch = global.matchMedia && global.matchMedia('(pointer: coarse)').matches;
+        (field && !touch ? field : card).focus({ preventScroll: true });
+        place();
+        setTimeout(function () { if (wrap.isConnected) place(); }, 350); // again once fonts settle
       }
 
-      cancelBtn.addEventListener('click', cancelled);
+      function busy(on, text) {
+        Array.prototype.forEach.call(card.querySelectorAll('button,input'), function (x) { x.disabled = on; });
+        var go = q('.adc-go');
+        if (go) go.textContent = text;
+      }
 
-      submitBtn.addEventListener('click', async function () {
+      function post() {
+        busy(true, 'Posting…');
+        callEdge('/functions/v1/submit-score', {
+          player_token: getToken(), game_id: opts.gameId, score: opts.score, meta: opts.meta || {}
+        }).then(function (resp) {
+          var body = resp.body || {};
+          if (resp.ok && body.ok) {
+            result = { posted: true, scoreId: body.score_id, weekStartsAt: body.week_starts_at, playerStatus: body.player_status, note: body.note || null };
+            return fetchTopN(opts.gameId, 500).catch(function () { return null; }).then(function (rows) { showPosted(rows, body); });
+          }
+          result = { posted: false, reason: body.error || 'submit_failed' };
+          if (body.error === 'unknown_player' || body.error === 'bad_player_token') {
+            clearToken();
+            showForm('We couldn’t find your saved name. Please enter it again.');
+          } else {
+            showReady('Your score didn’t save. Please try again.');
+          }
+        }).catch(function () {
+          result = { posted: false, reason: 'network' };
+          showReady('We couldn’t reach the leaderboard. Check your connection and try again.');
+        });
+      }
+
+      // Returning player: name is known, one tap to post.
+      function showReady(err) {
+        card.innerHTML = head +
+          '<p class="adc-as">Playing as <b>' + escapeHtml(getStoredUsername() || 'your saved name') + '</b></p>' +
+          '<p class="adc-err" role="alert">' + escapeHtml(err || '') + '</p>' +
+          '<div class="adc-btns"><button type="button" class="adc-no">Skip</button><button type="button" class="adc-go">' + (err ? 'Try again' : 'Post my score') + '</button></div>' +
+          '<button type="button" class="adc-link">Use a different name</button>';
+        q('.adc-no').onclick = close;
+        q('.adc-go').onclick = post;
+        q('.adc-link').onclick = function () { showForm(); };
+        settle();
+      }
+
+      // New player, or changing names.
+      function showForm(err) {
+        card.innerHTML = head +
+          '<label for="addie-uname">Your leaderboard name</label><input id="addie-uname" type="text" maxlength="24" autocomplete="off">' +
+          '<label for="addie-email">Email (optional)</label><input id="addie-email" type="email" autocomplete="email">' +
+          '<p class="adc-err" id="addie-err" role="alert">' + escapeHtml(err || '') + '</p>' +
+          '<div class="adc-btns"><button type="button" class="adc-no" id="addie-cancel">Skip</button><button type="button" class="adc-go" id="addie-submit">Post my score</button></div>' +
+          '<p class="adc-small">One name works for every Break Room game. It appears on the public weekly leaderboard, and PEP may feature top scorers in posts. Please don’t use patient names.</p>';
+        q('#addie-cancel').onclick = close;
+        q('#addie-submit').onclick = register;
+        ['#addie-uname', '#addie-email'].forEach(function (s) {
+          q(s).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); register(); } });
+        });
+        settle(q('#addie-uname'));
+      }
+
+      function register() {
+        var username = q('#addie-uname').value.trim(), email = q('#addie-email').value.trim(), errEl = q('#addie-err');
+        if (q('#addie-submit').disabled) return;
+        if (username.length < 2) { errEl.textContent = 'Please use at least 2 characters.'; return; }
         errEl.textContent = '';
-        var username = unameInput.value.trim();
-        var email = emailInput.value.trim();
-        if (username.length < 2) { errEl.textContent = 'At least 2 characters please.'; return; }
-
-        submitBtn.disabled = true;
-        var origLabel = submitBtn.textContent;
-        submitBtn.textContent = 'Checking…';
-        try {
-          var resp = await callEdge('/functions/v1/register-player', {
-            username: username,
-            email: email || null
-          });
+        busy(true, 'Checking…');
+        callEdge('/functions/v1/register-player', { username: username, email: email || null }).then(function (resp) {
           var body = resp.body || {};
           if (!resp.ok || !body.ok) {
-            errEl.textContent = body.reason || body.message || 'Try a different name.';
-            submitBtn.disabled = false;
-            submitBtn.textContent = origLabel;
+            busy(false, 'Post my score');
+            errEl.textContent = body.reason || 'Please try a different name.';
             return;
           }
+          // Keep the name for this visit even where the browser blocks storage.
+          memToken = body.player_token; memName = body.username;
           setToken(body.player_token, body.username);
-          done({ token: body.player_token, username: body.username, status: body.decision, note: body.note });
-        } catch (_) {
-          errEl.textContent = 'Network issue — try again.';
-          submitBtn.disabled = false;
-          submitBtn.textContent = origLabel;
-        }
-      });
+          post();
+        }).catch(function () {
+          busy(false, 'Post my score');
+          errEl.textContent = 'We couldn’t reach the leaderboard. Please try again.';
+        });
+      }
 
-      unameInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { e.preventDefault(); submitBtn.click(); }
-      });
-      emailInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { e.preventDefault(); submitBtn.click(); }
-      });
+      function showPosted(rows, body) {
+        var me = getStoredUsername().toLowerCase(), mine = null;
+        (rows || []).forEach(function (r) { if (String(r.username).toLowerCase() === me) mine = r; });
+        var top = (rows || []).slice(0, 5);
+        if (mine && mine.rank > 5) top.push(mine);
+        var msg = body.player_status !== 'approved'
+          ? 'Your score is saved. New names sometimes need a quick review before they show on the board.'
+          : mine ? 'You’re #' + mine.rank + ' this week' + (Number(mine.score) !== Number(opts.score) ? ' with your best, ' + scoreText(opts.gameId, mine.score) : '') + '.'
+          : 'Your score is saved.';
+        card.innerHTML = '<p class="adc-eye">Score posted</p><p class="adc-score">' + escapeHtml(scoreText(opts.gameId, opts.score)) + '</p>' +
+          '<p class="adc-as" role="status"><b>' + escapeHtml(getStoredUsername()) + '</b><br>' + escapeHtml(msg) + '</p>' +
+          (top.length ? '<ul class="adc-rows">' + top.map(function (r) {
+            return '<li' + (r === mine ? ' class="you"' : '') + '><span>#' + Number(r.rank) + '</span><span>' + escapeHtml(r.username) + '</span><span>' + escapeHtml(scoreText(opts.gameId, r.score)) + '</span></li>';
+          }).join('') + '</ul>' : '') +
+          '<div class="adc-btns"><button type="button" class="adc-go">Done</button></div>';
+        q('.adc-go').onclick = close;
+        settle();
+      }
+
+      document.body.appendChild(wrap);
+      if (getToken()) showReady(); else showForm();
     });
   }
 
   /* ── Public API ─────────────────────────────────────────────── */
 
+  // Waits a moment so the game's own ending is seen first.
   async function submit(opts) {
     if (!opts || !opts.gameId || typeof opts.score !== 'number') {
       throw new Error('BreakroomLeaderboard.submit needs { gameId, score, meta? }');
     }
-
-    var token = getToken();
-    if (!token) {
-      try {
-        var reg = await showRegistrationModal();
-        token = reg.token;
-      } catch (_) {
-        return { posted: false, reason: 'user_skipped' };
-      }
-    }
-
-    var resp = await callEdge('/functions/v1/submit-score', {
-      player_token: token,
-      game_id: opts.gameId,
-      score: opts.score,
-      meta: opts.meta || {}
-    });
-    var body = resp.body || {};
-
-    if (!resp.ok || !body.ok) {
-      // Token doesn't resolve anymore (player wiped, etc.) — re-prompt.
-      if (body && body.error === 'unknown_player') {
-        clearToken();
-      }
-      return { posted: false, reason: (body && body.error) || 'submit_failed' };
-    }
-
-    return {
-      posted: true,
-      scoreId: body.score_id,
-      weekStartsAt: body.week_starts_at,
-      playerStatus: body.player_status,
-      note: body.note || null
-    };
+    await new Promise(function (r) { setTimeout(r, 1800); });
+    return showScoreCard(opts);
   }
 
   function getUsername() {
@@ -389,7 +442,10 @@
       return Promise.all(games.map(function (g) {
         return fetchTopN(g.id, limit).then(function (rows) { return { game: g, rows: rows }; });
       })).then(function (entries) {
-        renderCard(card, entries, 0);
+        // Open on the first game that has scores this week.
+        var start = 0;
+        entries.some(function (e, i) { if (e.rows && e.rows.length) { start = i; return true; } return false; });
+        renderCard(card, entries, start);
       });
     }).catch(function (e) {
       console.warn('renderHubWidget error:', e);
@@ -405,6 +461,6 @@
     clearIdentity: clearIdentity,
     renderHubWidget: renderHubWidget,
     // Exposed for hand-testing only; not part of the supported API
-    _showRegistrationModal: showRegistrationModal
+    _showScoreCard: showScoreCard
   };
 })(window);

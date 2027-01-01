@@ -17,18 +17,14 @@ const USERNAME_MAX = 24;
 // Unicode-aware: letters, numbers, space, _ . -
 const USERNAME_RE = /^[\p{L}\p{N} _.\-]+$/u;
 
-// Tiny representative hard-deny list. Anthropic catches a much wider net;
-// this just saves an API call on the most obvious cases. Replace with a
-// proper word list in a follow-up.
-const HARD_DENY = [
-  "fuck",
-  "shit",
-  "bitch",
-  "cunt",
-  "nigg",
-  "fag",
-  "retard",
-];
+// Fixed word list: refused outright, before the AI check. The AI check catches
+// a much wider net; this is the backstop that does not depend on its judgment.
+// DENY_ANYWHERE matches inside a word ("fartsmeller"). DENY_WORDS matches whole
+// words only, because these letters also sit inside clean ones ("Saturday").
+const DENY_ANYWHERE = ["fuck", "shit", "bitch", "cunt", "nigg", "faggot", "retard", "fart", "asshole", "asshat", "poopy"];
+const DENY_WORDS = ["fag", "fags", "turd", "turds", "poop", "pooper", "wtf", "ass", "arse", "piss", "tits", "boobs"];
+const DENY_EXCEPTIONS = ["scunthorpe"];
+const LOOKALIKES: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t" };
 
 interface RegisterBody {
   username?: string;
@@ -40,9 +36,14 @@ function normalizeUsername(input: string): string {
 }
 
 function quickDenyCheck(username: string): string | null {
-  const lower = username.toLowerCase().replace(/[^a-z]/g, "");
-  for (const term of HARD_DENY) {
-    if (lower.includes(term)) return term;
+  const text = username.toLowerCase().replace(/[013457]/g, (c) => LOOKALIKES[c]);
+  const words = text.split(/[^a-z]+/).filter((w) => w && !DENY_EXCEPTIONS.includes(w));
+  // Rejoin letters that were spaced out: "a s s h a t" -> "asshat".
+  const spaced = (text.match(/(?:\b[a-z][ ._\-]+){2,}[a-z]\b/g) ?? [])
+    .map((m) => m.replace(/[^a-z]/g, ""));
+  for (const w of [...words, ...spaced]) {
+    for (const term of DENY_ANYWHERE) if (w.includes(term)) return term;
+    if (DENY_WORDS.includes(w)) return w;
   }
   return null;
 }
